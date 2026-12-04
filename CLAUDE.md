@@ -474,7 +474,9 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
 - `node herramientas/paquete.mjs [versión]` → `dist/NetLogoWeb-Estilos-<v>/` (abrir.html, guia/, ejemplos/ con
   fuego, fuego-barras, fuego-aspectos y graficas, LEEME.txt con BOM y CRLF) y su `.zip`. `dist/` no va en git.
 - Probarlo descomprimido: `pruebas/abrir.mjs <abrir.html> <carpeta> <ejemplo>` (la carpeta debe existir) y
-  `guia-revisar.mjs <carpeta> 1100 1400 <guia.md.html>`. Aún sin LICENCIA: decidirlo con el autor antes de repartirlo.
+  `guia-revisar.mjs <carpeta> 1100 1400 <guia.md.html>`.
+- Licencia (decidida con el autor el 04-12-2026): GPL-3.0-or-later (`LICENSE`, texto oficial) y `AVISOS.md` con los
+  componentes de terceros. Highcharts NO es libre (gratis solo sin fines comerciales). Un componente nuevo → a AVISOS.
 
 ## Exportar otro modelo desde NetLogo 7 (sin ratón)
 

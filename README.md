@@ -348,6 +348,12 @@ en el navegador al abrir la página.
 El modelo no se entera de nada de esto: para él una tortuga roja sigue siendo `red`, y los informadores, los monitores y
 la gráfica dan lo mismo.
 
+## Licencia
+
+GPL 3.0 o posterior (`LICENSE`). Los componentes de terceros que lleva cada página (NetLogo Web, GPL; Highcharts,
+gratuito solo para uso no comercial; y otros libres) y sus licencias, en [AVISOS.md](AVISOS.md). El paquete lleva los
+dos como `LICENSE.txt` y `AVISOS.txt`.
+
 ## Pendiente (si se sigue)
 
 - PEDIDOS POR EL AUTOR (04-12-2026): hechas las FAMILIAS DE CONTROLES (se pueden añadir más), los TEMAS y las

@@ -39,6 +39,9 @@ imgs.forEach(f => copyFileSync('guia/img/' + f, join(DEST, 'guia', 'img', f)));
 // 3. los ejemplos
 EJEMPLOS.forEach(m => copyFileSync('modelos/' + m + '.nlogox', join(DEST, 'ejemplos', m + '.nlogox')));
 
+// 3b. la licencia y los avisos de terceros
+copyFileSync('LICENSE', join(DEST, 'LICENSE.txt')); copyFileSync('AVISOS.md', join(DEST, 'AVISOS.txt'));
+
 // 4. el LÉEME (con saltos de línea de Windows, para el Bloc de notas)
 const leeme = `NetLogo Web con estilo (${version})
 =================================
@@ -60,6 +63,8 @@ Qué hay
 -------
 abrir.html     La página para abrir, personalizar, guardar y publicar modelos.
 guia/          La guía de uso, con ejemplos e imágenes.
+LICENSE.txt    La licencia: GPL 3.0 o posterior.
+AVISOS.txt     Los componentes de terceros que lleva dentro y sus licencias.
 ejemplos/      Cuatro modelos:
                  fuego.nlogox           el modelo del fuego, sin personalizar;
                  fuego-barras.nlogox    con barra de herramientas y barra lateral fijas;
@@ -69,6 +74,13 @@ ejemplos/      Cuatro modelos:
 El modelo no sale de tu ordenador: se abre en la propia página. Lo personalizado se
 guarda dentro del .nlogox (en una nota «@interfaz»), así que NetLogo de escritorio
 lo abre igual.
+
+Licencia
+--------
+NetLogo Web con estilo es software libre (GPL 3.0 o posterior; ver LICENSE.txt).
+Lleva dentro NetLogo Web (GPL) y otros componentes libres, y Highcharts, que es
+gratuito solo para uso no comercial (personal, enseñanza, sin ánimo de lucro).
+Detalles en AVISOS.txt.
 `;
 writeFileSync(join(DEST, 'LEEME.txt'), '\ufeff' + leeme.replace(/\n/g, '\r\n'));
 
