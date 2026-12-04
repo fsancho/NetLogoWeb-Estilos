@@ -1048,7 +1048,8 @@
       '<div class="nlw-ayuda">El estilo lleva también el logotipo de la cabecera: sirve para dar a otro modelo el mismo aspecto.</div>' +
       '</details></div>' +
       '<div class="nlw-sec"><div class="nlw-titulo">Mundo</div>' +
-      '<div class="nlw-fila"><span>Paleta</span>' + seg('paleta', [['pro', 'Actual'], ['codice', 'Códice'], ['netlogo', 'NetLogo']], a.paleta) + '</div></div>' +
+      '<div class="nlw-fila"><span>Paleta</span>' + seg('paleta', [['pro', 'Actual'], ['codice', 'Códice'], ['netlogo', 'NetLogo']], a.paleta) + '</div>' +
+      (window.nlwContenedores && nlwContenedores.seccionMundo ? nlwContenedores.seccionMundo() : '') + '</div>' +
       '<div class="nlw-sec"><button class="nlw-accion" data-accion="todo">Restablecer todo</button></div>' +
       '<div class="nlw-pie">' + (window.nlwContenedores
         ? 'Se guarda en este navegador, solo para este modelo, y va en el .nlogox al descargarlo.'
@@ -1101,6 +1102,7 @@
     else if (acc && acc.indexOf('tema-') === 0 && window.nlwTemas) { nlwTemas.accion(t.dataset); pintarPanel(); }
     else if (acc && acc.indexOf('pub-') === 0 && window.nlwAbrir && nlwAbrir.accion) { nlwAbrir.accion(t.dataset); pintarPanel(); }
     else if (acc && acc.indexOf('caj-') === 0 && window.nlwPaneles) { nlwPaneles.accion(t.dataset); pintarPanel(); }
+    else if (acc && acc.indexOf('mundo-') === 0 && window.nlwContenedores && nlwContenedores.accionMundo) { nlwContenedores.accionMundo(acc); pintarPanel(); }
     else if (acc === 'cab-corte' && window.nlwCabecera) { nlwCabecera.corte(t.dataset.corte); pintarPanel(); }
     else if (acc && acc.indexOf('cab-') === 0 && window.nlwCabecera) { nlwCabecera.accion(acc); pintarPanel(); }
     else if (acc === 'todo') {

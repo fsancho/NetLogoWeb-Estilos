@@ -1,0 +1,748 @@
+<meta charset="utf-8" lang="es">
+<title>Guía de uso · NetLogo Web con estilo</title>
+<style>body{max-width:1000px} .md .image{margin-top:6px} .md table.table{font-size:95%}</style>
+
+**NetLogo Web con estilo**
+    Guía de uso: abrir, personalizar y publicar modelos
+
+Esta guía explica cómo dar a un modelo de NetLogo 7 un aspecto cuidado en el navegador y cómo publicarlo después.
+No hace falta programar. La guía empieza con un recorrido completo, desde que se abre un modelo hasta que se publica.
+Después repasa una a una todas las opciones del panel «Personalizar». Al final hay un apartado para quien prepara
+las páginas.
+
+# Qué es
+
+NetLogo 7 puede guardar un modelo como página web (NetLogo Web). Esa página funciona, pero su aspecto es el de siempre
+y no se puede cambiar sin tocar el HTML. Este proyecto le añade una capa de estilo y un panel para personalizarla en la
+misma página:
+
+- **Aspecto.** Temas, familias de controles, colores, letra, densidad, modo oscuro y la paleta del mundo. El
+  mundo también se puede ocultar o dejar sin dibujar.
+- **Disposición.** Mover y redimensionar controles, y agruparlos en pestañas, desplegables, columnas y barras.
+- **Controles.** Otros aspectos para algunos controles (rueda, indicador, mini-gráfica…) y ajustes de uno solo.
+  También se pueden crear, editar y quitar controles de NetLogo.
+- **Gráficas.** Cruz de lectura, último valor, media móvil, bandas, series acumulada y de diferencias, anotaciones y
+  zoom. También vistas de resumen: tarta, indicador, radar, cajas y burbujas.
+- **Cabecera y paneles.** Título, subtítulo y logotipo. La consola, el código y la Información se abren como cajones,
+  y la Información se puede editar con imágenes.
+- **Guardar y publicar.** Todo lo personalizado se guarda **dentro del propio `.nlogox`**. Además, se puede exportar
+  una página lista para colgar en una web o insertar en otra.
+
+!!! Tip: Dos formas de usarlo
+    * **La página para abrir modelos** (`abrir.html`). Abre cualquier `.nlogox` o `.nlogo`, lo personaliza y lo
+      guarda. Es la que sigue el recorrido.
+    * **Una página ya preparada** con un modelo dentro (por ejemplo, `fuego-barras.html`). Tiene el mismo panel, pero
+      no los botones de abrir y guardar. Lo personalizado se descarga desde «Disposición».
+
+# Recorrido completo
+
+El recorrido usa el modelo de fuego del capítulo «Conjuntos de agentes»: abrirlo, ordenar su interfaz, darle aspecto,
+añadir un control, escribir su Información, guardarlo y publicarlo.
+
+## Abrir un modelo
+
+Abre `abrir.html` en Chrome, Edge o Firefox. Sale la portada:
+
+![La portada de la página para abrir modelos](img/r01-portada.png width="100%")
+
+Hay tres formas de abrir un modelo:
+
+- el botón **Abrir un modelo…**;
+- **Ctrl+O**;
+- **arrastrar** el fichero a la ventana.
+
+Vale un `.nlogox` (NetLogo 7) o un `.nlogo` (NetLogo 6.4); este último se convierte solo. El modelo no sale del
+ordenador: se abre en la propia página.
+
+![El modelo abierto, con el tema profesional](img/r02-abierto.png width="100%")
+
+La cabecera tiene, de izquierda a derecha:
+
+- el título;
+- la velocidad y los ticks;
+- **abrir** y **guardar** (con un punto azul si hay cambios sin guardar);
+- los tres paneles de NetLogo: **consola** `>_`, **código** `<>` e **Información** ⓘ.
+
+Los botones del modelo funcionan como en NetLogo.
+
+## Los paneles de NetLogo
+
+La consola, el código y la Información se abren como un cajón a la derecha. Se abren con los botones de la cabecera o
+con **Alt+1**, **Alt+2** y **Alt+3**, y se cierran con **Esc**. La chincheta los fija: el cajón deja de tapar el modelo
+y la página le hace sitio.
+
+![El cajón de la Información](img/r03-informacion.png width="100%")
+
+Si el código tiene un error al compilar, el cajón del código se abre solo en la línea del error:
+
+![Un error de compilación: el código se abre en esa línea](../capturas/paneles-error.png width="100%")
+
+## Personalizar
+
+El botón **Personalizar** (abajo a la derecha) abre el panel. Al abrirlo se enciende el **modo edición**: los controles
+dejan de responder y se pueden mover. El interruptor «Edición», en la cabecera del panel, lo apaga sin cerrar el panel.
+Así se puede probar el modelo mientras se cambia su aspecto.
+
+![El panel, con el modo edición encendido: rejilla y controles con su asa](img/r04-personalizar.png width="100%")
+
+El panel tiene secciones plegables (se abren con un clic en su título). Los botones con icono dicen lo que hacen al
+pasar el ratón por encima. Cada una se explica en la sección [Referencia del panel].
+
+## Mover y redimensionar
+
+En modo edición:
+
+- **arrastra** un control para moverlo;
+- su **esquina inferior derecha** cambia el tamaño;
+- las **flechas** lo mueven de 1 en 1 píxel, y **Mayús + flechas** de 10 en 10;
+- **Esc** sale del modo edición.
+
+Aquí la gráfica pasa de la columna izquierda a debajo del mundo:
+
+![La gráfica, arrastrada debajo del mundo](img/r05-mover.png width="100%")
+
+## Agrupar en pestañas
+
+En **Contenedores**, el primer botón añade un marco con pestañas. Para meter un control en el marco, suéltalo dentro
+(va a la pestaña abierta) o sobre el nombre de una pestaña. Cada pestaña muestra cuántos controles tiene. Encima del
+marco están «+ Pestaña» y «Quitar marco». Un doble clic en el nombre de una pestaña lo cambia, y × la quita.
+
+![Un marco con las pestañas «Simulación» y «Parámetros»](img/r06-pestanas.png width="100%")
+
+## Elegir un tema
+
+**Temas** cambia el aspecto entero de una vez. «Deshacer» vuelve al de antes, y «Guardar como tema…» guarda el aspecto
+actual con un nombre para usarlo en otros modelos. Aquí, el tema «Aula»:
+
+![El tema «Aula»](img/r07-tema.png width="100%")
+
+## La cabecera: título, subtítulo y logotipo
+
+En modo edición, **un clic en el título o en el subtítulo** permite cambiarlos (Intro acepta, Esc cancela). En la
+sección **Cabecera**:
+
+- **Logotipo**, «Elegir…»: una imagen que se reduce sola;
+- si se ven la **velocidad** y los **ticks**;
+- **Fija al bajar**: la cabecera se queda arriba al desplazar la página.
+
+El logotipo sirve también de icono de la pestaña del navegador.
+
+![Título, subtítulo y logotipo nuevos](img/r08-cabecera.png width="100%")
+
+## Enriquecer una gráfica
+
+Haz clic en una gráfica en modo edición y abre **Control elegido** → «Gráfica». Aquí se le han puesto la lectura con
+cruz, el último valor (la etiqueta roja) y una media móvil de 10 puntos (la línea discontinua):
+
+![Cruz, último valor y media móvil](img/r09-grafica.png width="100%")
+
+Todas las opciones de las gráficas están en la sección [Gráficas].
+
+## Crear un control nuevo
+
+**Añadir un control** crea controles de NetLogo de verdad: botón, deslizador, interruptor, selector, entrada, monitor,
+gráfica, salida o nota. Al pulsar uno sale el diálogo de NetLogo Web (en inglés) para rellenarlo. Aquí, un deslizador
+`viento` de 0 a 100:
+
+![El diálogo de NetLogo Web para un deslizador nuevo](img/r10-nuevo-control.png width="100%")
+
+Un control nuevo es parte del modelo: crea su variable global y se guarda en el `.nlogox`. Para editarlo después,
+elígelo y pulsa el lápiz de «El control»; la papelera lo quita.
+
+!!! Warning
+    Si el código ya declara esa variable (en `globals`), NetLogo dará un error al compilar: quítala del código o usa
+    otro nombre.
+
+## Escribir la Información
+
+En el cajón de la Información, el lápiz abre un editor con una barra de Markdown: títulos, negrita, cursiva, código,
+enlaces, listas, citas, separadores e **imágenes**. Las imágenes se eligen, se pegan (Ctrl+V) o se arrastran, y van
+dentro del modelo. Arriba se escribe; debajo se ve el resultado. «Hecho» termina.
+
+![El editor de la Información](img/r11-info-editar.png width="100%")
+
+Atajos del editor: **Ctrl+B** negrita, **Ctrl+I** cursiva, **Ctrl+E** código, **Ctrl+K** enlace, **Ctrl+Z / Ctrl+Y**
+deshacer y rehacer. El botón «?» abre una chuleta. Está en la sección [Qué Markdown entiende la Información].
+
+## Guardar
+
+El botón de guardar de la cabecera (o **Ctrl+S**) graba un `.nlogox` con el modelo y todo lo personalizado. En Chrome y
+Edge sale el diálogo del sistema para elegir carpeta y nombre. En otros navegadores sale este diálogo y el fichero va a
+Descargas:
+
+![Guardar como](img/r12-guardar.png width="100%")
+
+Ese `.nlogox` se abre igual en NetLogo de escritorio: la disposición va en una nota `@interfaz` que NetLogo trata
+como una nota más (ver la sección [La nota @interfaz]).
+
+!!! Note: Los cambios están a salvo antes de guardar
+    Todo se guarda también en el navegador mientras se trabaja: si se recarga la página, sigue igual. El punto azul
+    del botón de guardar avisa de que hay cambios que aún no están en un fichero. Al abrir otro modelo con cambios sin
+    guardar, la página pregunta.
+
+## Publicar un modelo
+
+**Publicar** exporta una página `.html` con el modelo y su diseño, que se abre con doble clic. En ella no se puede
+personalizar nada. Antes de exportar se elige:
+
+- **Código**: de solo lectura (se ve, pero no se cambia) u oculto;
+- **Consola**: si aparece;
+- **Información**: si aparece;
+- **Para insertar**: sin fondo ni márgenes, para meterla en otra página con un `&lt;iframe>`.
+
+![Las opciones de Publicar](img/r13-publicar.png width="100%")
+
+![La página publicada: sin «Personalizar», sin abrir ni guardar, sin consola](img/r14-publicada.png width="100%")
+
+Para insertarla en otra página, «Cómo se usa» da este código. El `&lt;iframe>` toma solo el alto que necesita el modelo:
+
+```html
+&lt;iframe src="incendio-forestal.html" style="width:100%;height:600px;border:0" title="Modelo de NetLogo">&lt;/iframe>
+&lt;script>
+  // el alto del iframe, el que pide la página del modelo
+  addEventListener("message", function (e) {
+    if (!e.data || e.data.nlw !== "alto") return;
+    document.querySelectorAll("iframe").forEach(function (f) {
+      if (f.contentWindow === e.source) f.style.height = e.data.alto + "px";
+    });
+  });
+&lt;/script>
+```
+
+![Una página publicada «para insertar», dentro de otra](../capturas/publicada-iframe.png width="100%")
+
+Dentro de un `&lt;iframe>`, la cabecera y las barras no se quedan fijas al bajar: lo que se desplaza es la página de
+fuera.
+
+# Referencia del panel
+
+Las secciones, en el orden del panel. Lo que se cambia se aplica en el momento, se guarda en el navegador y va en el
+`.nlogox` al guardar.
+
+![Las secciones del panel, plegadas](../capturas/panel-plegable.png width="100%")
+
+## Disposición
+
+La ayuda de la sección recuerda cómo mover. Tiene dos botones:
+
+- **Descargar el modelo con esta disposición** (`.nlogox`). En la página para abrir modelos hace lo mismo que
+  «Guardar».
+- **Restablecer disposición**: vuelve a la que trae el modelo.
+
+## Contenedores
+
+Cinco botones añaden cinco tipos de marco. En todos, un control entra soltándolo dentro, y el marco se arrastra con
+sus controles.
+
+Pestañas
+:   Un marco con pestañas; solo se ven los controles de la pestaña abierta. Doble clic en el nombre: cambiarlo; ×:
+    quitar la pestaña; «+ Pestaña» encima del marco.
+
+    ![Las dos pestañas del marco: «Simulación» (izquierda) y «Parámetros» (derecha)](img/j-pestanas.png width="100%")
+
+    ![En modo edición: cada pestaña con su número de controles, «+ Pestaña» y «Quitar marco»](img/c-pestanas-edicion.png width="100%")
+
+Desplegable
+:   Un marco con una cabecera que lo pliega y lo despliega. Plegado, lo que hay debajo **sube**. En modo edición se ve
+    siempre abierto, para poder colocar sus controles.
+
+    ![Izquierda: tres desplegables abiertos. Derecha: «Simulación» y «Parámetros» plegados; la gráfica sube](img/j-desplegables.png width="100%")
+
+Columnas
+:   Varias columnas con título. Los controles **se colocan solos**, uno debajo de otro, en el orden en que se sueltan,
+    y toman el ancho de su columna. «+ Columna» añade otra. Si la ventana es estrecha, las columnas se apilan y lo que
+    hay a su derecha pasa debajo.
+
+    ![Tres columnas: Control, Parámetros y Resultados](img/c-columnas.png width="100%")
+
+    ![En una ventana estrecha, apiladas](img/c-columnas-estrecha.png width="34%")
+
+Barra de herramientas
+:   Una fila de controles colocados solos, de izquierda a derecha. Puede ser **fija**: se queda arriba, debajo de la
+    cabecera, al bajar por la página.
+
+Barra lateral
+:   Una columna con cabecera que se pliega hacia un lado, y lo de su derecha se corre. También puede ser fija. ⇤/⇥
+    elige el lado: a la izquierda o a la derecha del modelo.
+
+![Barra de herramientas arriba y barra lateral a la izquierda](img/c-barras.png width="100%")
+
+![Izquierda: la barra lateral plegada; lo de la derecha se corre. Derecha: con la página desplazada, la cabecera y la barra de herramientas siguen arriba](img/j-barras.png width="100%")
+
+![Barra lateral a la derecha](img/c-barras-derecha.png width="100%")
+
+## Control elegido
+
+Esta sección aparece cuando se hace clic en un control en modo edición. Tiene tres partes.
+
+**Otro aspecto.** Algunos controles tienen otra forma de verse. El control de NetLogo sigue en el modelo: solo
+cambia cómo se ve en la página.
+
+Control | Aspectos | Cómo se usa
+--------|----------|------------
+Deslizador | **Rueda** | Arrastrar arriba o abajo, la rueda del ratón o las flechas.
+Deslizador | **Pasos (− +)** | Un número con dos botones.
+Selector | **Segmentado** | Un botón por opción (para pocas opciones).
+Monitor | **Mini-gráfica** | El valor y su historia reciente (80 puntos).
+Monitor | **Indicador** | Un arco entre un mínimo y un máximo, que se eligen.
+Botón | **Icono** | Un icono según su nombre (preparar, paso, para siempre…).
+
+![Izquierda, «Simulación»: botones con icono, indicador y mini-gráfica. Derecha, «Parámetros»: rueda, pasos y segmentado](img/j-aspectos.png width="100%")
+
+![Elegir el aspecto en el panel](img/a-panel.png width="100%")
+
+**Solo este control.** Ajustes que solo afectan al control elegido:
+
+- **Acento** y **Fondo**: sus colores. Si el fondo es oscuro, el texto se pone claro solo.
+- **Tamaño de letra**.
+- **Marco**: quitarlo deja el control sin borde ni fondo.
+- **Visible**: ocultarlo. Sigue en el modelo; solo no se ve.
+- **Markdown**: solo en una salida (`output`). Lo que el modelo escribe se interpreta como Markdown.
+
+![El monitor «% quemada» con su propio acento y fondo, y el botón «propaga» con otro acento. «Quitar los ajustes de este control» los borra](img/p-ajustes-panel.png width="100%")
+
+Con Markdown, una salida puede mostrar texto con formato desde el código:
+
+```
+clear-output
+output-print "## Resultado"
+output-print (word "Tras **" ticks " ticks** arden " count patches with [pcolor = red] " árboles.")
+output-print ""
+output-print "> Prueba con otra densidad."
+```
+
+![La salida de la derecha, con Markdown: título, negrita y cita](img/p-ajustes-salida.png width="100%")
+
+**El control.** El lápiz lo edita en el diálogo de NetLogo Web (variable, rango, código…), sin perder su posición ni
+su tamaño. La papelera lo quita del modelo.
+
+## Añadir un control
+
+Hay un botón por tipo de control de NetLogo: botón, deslizador, interruptor, selector, entrada, monitor, gráfica,
+salida y nota. Se abre su diálogo («Cancel» lo descarta) y el control va a la pestaña abierta o debajo de todo; luego
+se mueve como los demás. Si usa procedimientos nuevos, se escriben en el Código y se pulsa «Recompile Code». Cuando ya
+hay cambios, sale además «Volver a los controles, el código y la información del modelo»: deshace los controles
+nuevos y los cambios de código e Información, y recarga la página.
+
+## Cabecera
+
+En modo edición, un clic en el título o en el subtítulo los cambia. En el panel:
+
+- **Logotipo** (Elegir… / Quitar);
+- **Icono de la pestaña**: si se usa el logotipo y cómo se recorta (entero o su parte izquierda, que en un logotipo
+  apaisado se lee mejor en 16 píxeles);
+- **Velocidad** y **Ticks**: si se ven;
+- **Fija al bajar**.
+
+El color de fondo de la cabecera está en Aspecto → Más opciones → Cabecera: panel, acento u oscura.
+
+![Cabecera fija con la página desplazada](../capturas/cabecera-fija.png width="100%")
+
+## Paneles de NetLogo
+
+Un interruptor por panel (Consola, Código, Información) dice si su botón está en la cabecera. Un panel oculto no tiene
+botón para quien use la página; por ejemplo, el código para los alumnos. **Abierto al cargar** abre uno de ellos al
+empezar.
+
+![Izquierda: el código en su cajón. Derecha: la consola con la chincheta; el modelo le hace sitio](img/j-paneles.png width="100%")
+
+## Publicar
+
+Explicada en la sección [Publicar un modelo]. Solo sale en la página para abrir modelos.
+
+## Temas
+
+Nueve temas incluidos: **Profesional** (el de partida), **Oscuro**, **Minimal**, **Aula**, **Pizarra**, **Códice**
+(el del libro), **Alto contraste**, **NetLogo** y **Consola**. El tema activo va marcado.
+
+- **Guardar como tema…**: el aspecto de ahora con un nombre (y el logotipo). Los temas propios sirven para todos los
+  modelos abiertos en este navegador. Se borran con su ×.
+- El botón de la derecha **importa un tema** desde un `.json`, y la flecha de cada tema propio lo exporta: así se
+  pasa un tema a otra persona.
+
+![Los temas](../capturas/temas-panel.png width="100%")
+
+![Los temas Pizarra, Códice y Alto contraste](img/j-temas.png width="100%")
+
+## Aspecto
+
+Controles
+:   La **familia** cambia la forma de todos los controles: **Tarjetas** (paneles blancos con borde y sombra suave),
+    **Plano**, **Táctil** (grandes, para pantallas táctiles), **Clásico** (parecido a NetLogo de escritorio) y
+    **Consola** (oscuro y monoespaciado).
+
+    ![Las familias Plano y Táctil (arriba) y Clásico y Consola (abajo)](img/j-familias.png width="100%")
+
+Modo
+:   Claro u oscuro.
+
+Acento
+:   El color de los botones, deslizadores e interruptores: una de las muestras u otro cualquiera.
+
+Esquinas
+:   De 0 (rectas) a 16 (muy redondeadas).
+
+Letra
+:   Sistema, con serifa o monoespaciada.
+
+Tamaño de letra
+:   Del 85 % al 125 %. Un doble clic vuelve al 100 %.
+
+Densidad
+:   Compacta, normal o amplia: el relleno dentro de los controles. No cambia su tamaño ni su sitio.
+
+Sombras
+:   Con o sin ellas.
+
+**Más opciones** (desplegable al final de la sección):
+
+- **Fondo**, **Paneles**, **Texto**: colores propios en vez de los del modo. × vuelve al del modo.
+- **Cabecera**: panel (como los controles), acento u oscura.
+- **Botones**: contorno, relleno o suave.
+- **Gráficas**: líneas o áreas.
+- **Todas las gráficas**: las opciones de la sección [Gráficas] para todas a la vez.
+- **Bordes**: con o sin borde en los controles.
+- **Rótulos en versales**.
+- **Estilo (.json)**: descargar el aspecto (con el logotipo) o cargar uno. Es la forma de dar a otro modelo el mismo
+  aspecto o de pasárselo a otra persona.
+
+![Más opciones: fondo y paneles propios, cabecera de acento, botones rellenos, acento verde azulado y esquinas de 12](img/p-estilo-avanzado.png width="100%")
+
+## Mundo
+
+**Paleta** cambia los colores con que se dibujan los patches y las tortugas:
+
+- **Actual**: la del tema, más suave;
+- **Códice**: la del libro;
+- **NetLogo**: la original.
+
+Los matices (`red - 2`, `green + 3`) se mezclan con el negro o el blanco de la paleta.
+
+**Visible.** Apagado, el mundo no se ve al usar la página, pero sigue en el modelo: las gráficas, los monitores y la
+salida funcionan igual. Sirve cuando lo que interesa del modelo no es verlo, sino sus resultados o el modelo
+conceptual que simula. El hueco se aprovecha:
+
+- si todo lo que hay debajo del mundo cabe en su ancho, **sube** a su sitio;
+- si no, lo que hay a su **derecha se corre** a la izquierda, siempre que así no se monte sobre nada;
+- si tampoco, el mundo solo se oculta.
+
+Es solo a la vista: las posiciones del modelo no cambian. En modo edición el mundo se ve atenuado («Oculto al usar la
+página»), para poder seguir colocando cosas a su alrededor. Un mundo dentro de un marco solo se oculta.
+
+![El mundo oculto: la gráfica sube a su sitio](img/p-mundo-oculto.png width="100%")
+
+![En modo edición, el mundo oculto se ve atenuado; la sección «Mundo» del panel](img/p-mundo-panel.png width="100%")
+
+**Dibujar al empezar.** Apagado, el mundo no se dibuja: se queda quieto y atenuado mientras el modelo corre, y lo dice
+con «Dibujo en pausa». Sirve para experimentos en los que lo que se mira son las gráficas, o para no distraer. El
+botón de la esquina del mundo pausa y reanuda el dibujo al usar la página (al pasar el ratón por el mundo, o siempre
+que está en pausa). Al reanudarlo, el mundo se pone al día de golpe.
+
+![El dibujo en pausa: el mundo, quieto y atenuado; la gráfica y los monitores siguen](img/p-mundo-pausa.png width="100%")
+
+!!! Note: No acelera el modelo
+    Pausar el dibujo no hace que el modelo vaya más deprisa. Medido con el modelo del fuego a la velocidad máxima,
+    pintar el mundo se lleva unos 3 ms de casi 2 segundos: casi todo el tiempo es el propio modelo, y a esa velocidad
+    NetLogo Web ya dibuja pocas veces. Para ir más deprisa, sube la **velocidad** de la cabecera.
+
+## Restablecer todo
+
+Al final del panel: vuelve a la disposición y al aspecto que trae el modelo.
+
+# Gráficas
+
+Las opciones de una gráfica se eligen en **Control elegido** (con la gráfica elegida). Las de **todas las gráficas**
+están en Aspecto → Más opciones. Si una gráfica tiene las suyas, esas mandan sobre las de todas. «Como las demás
+gráficas» le quita las propias.
+
+![Las opciones de una gráfica](../capturas/graficas-panel.png width="100%")
+
+## Tipo
+
+Tipo | Qué dibuja
+-----|-----------
+(el de NetLogo) | Lo que diga el modelo: líneas, barras o puntos.
+Líneas, Áreas | Cada lápiz como línea o como área.
+Áreas apiladas | Las áreas, una encima de otra: el total y cómo se reparte.
+Columnas | Barras verticales.
+Filas | Columnas en horizontal (la gráfica girada).
+Tarta | El valor de ahora de cada lápiz.
+Indicador | Una aguja por lápiz, en un arco.
+Radar | Un eje por lápiz.
+Cajas | La distribución de cada lápiz: mediana, cuartiles, bigotes.
+Burbujas | Un lápiz frente a otro; el tamaño, un tercero.
+
+Tarta, indicador, radar, cajas y burbujas son **vistas de resumen**: se dibujan encima de la gráfica y se actualizan
+mientras el modelo corre. Cada una tiene sus opciones:
+
+- **Tarta**: forma (anillo o llena) y etiquetas (porcentaje, valor, los dos, ninguna).
+- **Indicador**: mínimo y máximo del arco. Vacíos, los de la gráfica.
+- **Radar**: con o sin una segunda línea con la media de cada lápiz.
+- **Cajas**: bigotes en el mínimo y el máximo, o en **1,5 × RIC**, con los **atípicos** como puntos huecos. También,
+  si se marca con un punto el valor de ahora.
+- **Burbujas**: cuántos puntos (los últimos; sin número, 60) y qué lápiz va en cada eje y en el tamaño (o todas
+  iguales).
+
+![Radar, cajas y tarta](../capturas/graficas-radar-cajas-tarta.png width="100%")
+
+![Indicador, filas y burbujas](../capturas/graficas-indicador-filas-burbujas.png width="100%")
+
+![Cajas con bigotes 1,5 × RIC y atípicos](../capturas/graficas-cajas-atipicos.png width="60%")
+
+## Ayudas de lectura y series añadidas
+
+Opción | Qué hace
+-------|---------
+Lectura con cruz | Al pasar el ratón: una línea vertical y el valor de todos los lápices a la vez.
+Último valor | Una etiqueta con el valor de ahora al final de cada línea.
+Banda mín.–máx. | El mínimo y el máximo de los últimos N puntos, sombreados.
+Serie acumulada | La suma acumulada de cada lápiz, en discontinua larga, con su escala a la derecha.
+Serie de diferencias | Lo que cambia cada lápiz de un punto al siguiente, en punteada, con su escala a la derecha y el 0 marcado.
+Escala logarítmica | El eje vertical en escala logarítmica (los valores ≤ 0 no se dibujan).
+Histograma en vivo | Las barras crecen y menguan animadas.
+Descargas | Al pasar el ratón, dos botones: la gráfica en PNG y sus datos en CSV.
+Media móvil (puntos) | La media de los últimos N puntos de cada lápiz, en discontinua.
+Banda (puntos) | Los puntos de la banda (sin número, los de la media móvil, o 20).
+Suavizar diferencias (puntos) | La serie de diferencias, suavizada con la media de las últimas N.
+Ventana (últimas x) | Solo las últimas N unidades del eje horizontal; el vertical se ajusta a lo que se ve.
+Zoom con el ratón | Libre (x e y), solo horizontal o sin zoom. Para quitarlo, el botón de la esquina.
+
+![Series de diferencias, suavizadas](../capturas/graficas-diferencias-suavizadas.png width="100%")
+
+![Ventana de los últimos ticks y escala logarítmica](../capturas/graficas-ventana-log.png width="100%")
+
+## Anotaciones
+
+Una anotación es una línea vertical con un texto en un tick: «empieza la sequía», «se vacuna»… Hay dos formas de
+ponerlas:
+
+- **Desde el panel**: en «Anotaciones», el tick (vacío: el de ahora), el texto y «+».
+- **Desde el modelo**: un lápiz cuyo nombre empieza por `@`. Cada punto suyo es una anotación con el nombre y el
+  color del lápiz, y el lápiz no se dibuja. En NetLogo de escritorio se ve como un punto suelto en el eje.
+
+```
+if not sequia? and humedad < 20 [
+  set sequia? true
+  set-current-plot "Evolución"
+  create-temporary-plot-pen "@sequía"
+  set-plot-pen-color orange
+  plotxy ticks 0 ]
+```
+
+![Serie acumulada y anotaciones](../capturas/graficas-acumulada-notas.png width="100%")
+
+# Desde el modelo
+
+Lo que se puede preparar escribiendo el `.nlogox` (o el código), sin el panel.
+
+## La nota @interfaz
+
+Todo lo personalizado se guarda en una **nota** del modelo cuyo texto empieza por `@interfaz` y sigue con un JSON.
+NetLogo de escritorio la muestra como una nota más (pequeña y gris; se puede poner donde no estorbe). Normalmente la
+escribe el panel, pero también se puede escribir a mano o copiar de un modelo a otro.
+
+Los controles se nombran `tipo:variable` (deslizadores, interruptores, selectores, entradas), `tipo:rótulo`
+(botones, monitores, gráficas) o `tipo:#n` (el n-ésimo de su tipo: notas, salidas, la vista).
+
+```json
+{"v": 1,
+ "contenedores": [
+   {"tipo": "pestañas", "x": 10, "y": 10, "width": 350, "height": 480, "activa": 0,
+    "pestañas": [
+      {"titulo": "Simulación", "controles": ["button:prepara", "button:propaga", "monitor:% quemada"]},
+      {"titulo": "Parámetros", "controles": ["slider:%-seco", "chooser:vecindad"]}]},
+   {"tipo": "desplegable", "x": 10, "y": 500, "width": 350, "height": 290, "abierto": false,
+    "pestañas": [{"titulo": "Evolución", "controles": ["plot:Evolución del incendio"]}]},
+   {"tipo": "barra", "orientacion": "vertical", "fija": true, "abierto": true, "lado": "derecha",
+    "x": 834, "y": 100, "width": 240, "height": 470,
+    "pestañas": [{"titulo": "Parámetros", "controles": ["slider:focos", "switch:brasas?"]}]}],
+ "aspectos": {
+   "slider:%-seco": {"tipo": "rueda"},
+   "monitor:% quemada": {"tipo": "indicador", "min": 0, "max": 100},
+   "button:propaga": {"tipo": "icono"}},
+ "controles": {
+   "plot:Evolución del incendio": {"graf": {"cruz": true, "ultimo": true, "media": 10}},
+   "monitor:% quemada": {"acento": "#dc2626"}},
+ "estilo": {"familia": "plano", "acento": "#7c3aed", "modo": "oscuro"},
+ "cabecera": {"titulo": "Incendio forestal", "subtitulo": "Capítulo «Conjuntos de agentes»"},
+ "cajones": {"ocultos": ["codigo"], "inicio": "info"},
+ "publicar": {"codigo": "oculto", "consola": false},
+ "mundo": {"pausado": true}}
+```
+
+Clave | Qué guarda
+------|-----------
+`contenedores` | Los marcos: `tipo` (`pestañas`, `desplegable`, `columnas`, `barra`), sitio y tamaño, y sus `pestañas` (en columnas, cada «pestaña» es una columna) con sus controles. Las barras llevan `orientacion` (`horizontal` o `vertical`) y pueden llevar `fija`, `abierto` y `lado`.
+`aspectos` | Los aspectos alternativos de cada control.
+`controles` | Los ajustes de cada control (`acento`, `fondo`, `letra`, `marco`, `visible`, `md`) y, en una gráfica, `graf`: sus opciones.
+`estilo` | El aspecto de la página: solo lo que cambia respecto al de partida (incluido `grafs`, las opciones de todas las gráficas).
+`cabecera` | `titulo`, `subtitulo`, `logo`, `velocidad`, `ticks`, `fija`, `icono`, `iconoCorte`.
+`cajones` | Qué paneles de NetLogo no tienen botón (`ocultos`: `consola`, `codigo`, `info`) y cuál se abre al empezar.
+`publicar` | Las opciones de «Publicar».
+`mundo` | `{"oculto": true}` y `{"pausado": true}`: el mundo oculto, o sin dibujar al empezar.
+
+Las claves de las opciones de una gráfica (`graf`):
+
+Clave | Valores
+------|--------
+`tipo` | `linea`, `area`, `apilada`, `columnas`, `filas`, `tarta`, `indicador`, `radar`, `caja`, `burbujas`
+`cruz`, `ultimo`, `banda`, `acum`, `dif`, `log`, `histo`, `descargas` | `true` o `false`
+`media`, `bandaN`, `difMedia`, `ventana`, `burbN` | número de puntos
+`zoom` | `xy`, `x`, `no`
+`hueco` | `lleno` (tarta llena)
+`etiquetas` | `valor`, `ambos`, `no`
+`indMin`, `indMax` | cualquier número
+`radarMedia`, `cajaAhora` | `no` para quitarlos
+`bigotes` | `ric` (1,5 × RIC y atípicos)
+`ejeX`, `ejeY`, `tam` | nombres de lápices (`tam: "-"`: todas iguales)
+`notas` | `[{"x": 40, "t": "empieza la sequía"}]`
+
+!!! Warning: La huella
+    Lo guardado en el navegador lleva una «huella» de la interfaz del modelo: los controles, su sitio y la nota
+    `@interfaz`. Si el modelo cambia por fuera (por ejemplo, editado en NetLogo de escritorio), lo del navegador se
+    descarta con un aviso y vale lo que diga la nota.
+
+## Notas con Markdown
+
+Las notas de la interfaz con «Markdown» activado (en su diálogo) entienden lo mismo que la Información, salvo las
+citas `>`.
+
+## Qué Markdown entiende la Información
+
+Funciona | No funciona
+---------|------------
+`# Título`, `## Subtítulo` | Tablas
+`**negrita**`, `_cursiva_`, `**_las dos_**` | `***las dos***`
+Código en la línea, entre comillas invertidas | Bloques con tres comillas invertidas (salen en una línea)
+Bloque de código sangrado con 4 espacios | `~~tachado~~`
+`[enlace](https://…)`, `![imagen](https://…)` |
+Listas con `-` o `1.` |
+Citas con `>` |
+`---` (separador) |
+
+Una lista o una cita necesita una **línea en blanco antes y después**. Si no, el párrafo siguiente se une al último
+punto. Y `---` justo debajo de un párrafo lo convierte en título. La barra del editor ya lo hace así.
+
+# Dónde se guarda cada cosa
+
+Qué | Dónde
+----|------
+Disposición, marcos, aspecto, ajustes, cabecera, gráficas, paneles, Publicar | En el navegador mientras se trabaja, y en la nota `@interfaz` del `.nlogox` al guardar.
+Controles nuevos, código, Información (con sus imágenes) | En el navegador, y en el propio `.nlogox` al guardar.
+Temas propios | En el navegador, para todos los modelos.
+Si el panel está abierto, qué secciones, el ancho del cajón, la chincheta | En el navegador (son preferencias de quien mira).
+Estilo `.json` | Un fichero aparte, para llevar un aspecto a otro modelo.
+
+!!! Note
+    Las páginas abiertas desde el disco (`file://`) comparten lo guardado en el navegador. Por eso lo de cada modelo
+    se guarda con el nombre de su fichero: dos páginas con el mismo `.nlogox` comparten ajustes. En la página para
+    abrir modelos, cada modelo abierto tiene lo suyo, y se borra al abrir otro.
+
+# Atajos
+
+Tecla | Dónde | Qué hace
+------|-------|---------
+Ctrl+O | Página para abrir modelos | Abrir un modelo
+Ctrl+S | Página para abrir modelos | Guardar como…
+Alt+1, Alt+2, Alt+3 | En cualquier página | Consola, código, Información
+Esc | | Cerrar el cajón; salir del modo edición; terminar de editar la Información
+Flechas (Mayús: ×10) | Modo edición | Mover el control elegido
+Doble clic | Nombre de una pestaña | Cambiarlo
+Clic | Título o subtítulo, en modo edición | Cambiarlos
+Ctrl+B, I, E, K | Editor de la Información | Negrita, cursiva, código, enlace
+Ctrl+Z, Ctrl+Y | Editor de la Información | Deshacer, rehacer
+
+# Problemas y límites
+
+«Se ha descartado lo guardado en el navegador»
+:   El modelo cambió por fuera y la huella no coincide (ver la sección [La nota @interfaz]). Vale lo que dice su nota.
+
+El modelo no carga (la rueda no se va) o sale «NetLogo Notification»
+:   Es un error del modelo en NetLogo Web: una extensión que no tiene, una primitiva que no existe en la web o un error
+    de sintaxis. Por ejemplo, `x)*100` no compila: hacen falta espacios (`x) * 100`).
+
+Extensiones
+:   NetLogo Web no carga las extensiones (`gis`, `nw`, `table`…), salvo unas pocas propias.
+
+Diálogos en inglés
+:   Los diálogos de crear y editar controles son los de NetLogo Web, que están en inglés.
+
+Letra grande
+:   Con el 125 % o la familia Táctil, algún rótulo largo puede no caber. Agranda el control o acorta el rótulo.
+
+Tamaño
+:   Una página pesa unos 6 MB, casi todo el motor de NetLogo Web. Se abre sin conexión.
+
+Por probar
+:   Abrir en NetLogo de escritorio una Información con imágenes propias (van como `data:` dentro del texto).
+
+# Para quien prepara las páginas
+
+Esta parte supone una terminal y Node.js 22 o posterior (para `WebSocket` y `fetch`). Todo se hace desde la carpeta del
+proyecto.
+
+## Las piezas
+
+Carpeta | Qué hay
+--------|--------
+`exportados/` | Páginas exportadas con NetLogo 7 tal cual. **No se tocan nunca.**
+`modelos/` | Los `.nlogox` de los ejemplos.
+`estilo/` | Los CSS y JS que se inyectan: `pro.css`, `familias.css`, `tema-pro.js`, `graficas.js`, `graficas-mas.js`, `highcharts-more.js`, `mundo.js`, `editor.js`, `temas.js`, `contenedores.js`, `aspectos.js`, `cabecera.js`, `paneles.js` y, delante del cargador, `abrir.js`, `publicado.js` y `nuevos.js`.
+`estilizados/` | Las páginas que se generan (no van en git: se rehacen).
+`herramientas/` | `estilizar.mjs`, `rehacer.mjs`, `capturar.mjs`, `raton.mjs`, `guia-capturas.mjs` y las pruebas.
+`guia/` | Esta guía.
+
+## Generar una página
+
+`estilizar.mjs` toma una exportación, le cambia el modelo (`--modelo`) y le añade CSS y JS. Una exportación vale para
+cualquier modelo sin extensiones: casi nunca hace falta volver a exportar.
+
+```
+node herramientas/estilizar.mjs exportados/rumor.html estilizados/mi-modelo.html ^
+  --modelo modelos/mi-modelo.nlogox ^
+  --pre estilo/nuevos.js ^
+  --css estilo/pro.css --css estilo/familias.css ^
+  --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/graficas-mas.js --js estilo/mundo.js ^
+  --js estilo/editor.js --js estilo/temas.js --js estilo/contenedores.js --js estilo/aspectos.js ^
+  --js estilo/cabecera.js --js estilo/paneles.js --sin-fuentes
+```
+
+- `--pre`: justo detrás del modelo, antes del cargador de NetLogo Web. `--js`: al final de la página.
+- El orden de los `--js` importa: el tema va antes de `graficas.js` y `mundo.js`; `paneles.js` va el último.
+- `--sin-fuentes` quita las dos fuentes Open Sans que trae la exportación (−1,5 MB).
+- La página para abrir modelos lleva además `--pre estilo/abrir.js --pre estilo/publicado.js` antes de `nuevos.js`,
+  y el modelo `modelos/vacio.nlogox`.
+- Para una página **sin** panel (solo con el aspecto), basta con quitar `editor.js` y lo que va detrás.
+
+`rehacer.mjs` vuelve a generar una página con sus mismos ficheros (los lee de la propia página). Sirve después de
+cambiar algo en `estilo/`:
+
+```
+node herramientas/rehacer.mjs estilizados/fuego-barras.html
+```
+
+## Capturas y pruebas
+
+```
+node herramientas/capturar.mjs estilizados/fuego-barras.html captura.png
+node herramientas/pruebas/todas.mjs              (todas las pruebas, 3 a la vez)
+node herramientas/pruebas/todas.mjs --lista
+node herramientas/pruebas/todas.mjs graficas temas
+node herramientas/pruebas/todas.mjs --rehacer    (rehace antes las páginas con panel)
+node herramientas/guia-capturas.mjs              (rehace las imágenes de guia/img)
+```
+
+Las pruebas abren Chrome sin ventana. Al acabar dicen «bien» o «MIRAR» y dónde quedan las salidas y las capturas. Que
+una prueba diga «bien» solo quiere decir que no hubo errores: lo que mide hay que leerlo, y las capturas hay que
+mirarlas.
+
+## Exportar desde NetLogo 7
+
+Solo hace falta para un modelo con extensiones que NetLogo Web sí tenga, o con otra versión de NetLogo:
+**File → Save As NetLogo Web…**. La página que sale va a `exportados/` y ya no se toca.
+
+<!-- Markdeep: --><style class="fallback">body{visibility:hidden;white-space:pre;font-family:monospace}</style>
+<script>window.markdeepOptions = {tocStyle: 'long'};</script>
+<script src="markdeep.min.js" charset="utf-8"></script>
+<script>window.markdeep || document.write('<script src="https://casual-effects.com/markdeep/latest/markdeep.min.js?" charset="utf-8"><\/script>')</script>
+<script>window.alreadyProcessedMarkdeep || (document.body.style.visibility = "visible")</script>

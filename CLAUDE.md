@@ -149,6 +149,18 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
 - Para ver la página desplazada: `SOLO_VENTANA=1 node herramientas/capturar.mjs …` (la normal captura la página entera
   y eso deshace el desplazamiento).
 
+**El mundo oculto y el dibujo en pausa (`contenedores.js`, panel «Mundo»)**
+- `cfg.mundo = {oculto, pausado}`. Oculto: la vista va a `ocultos` en `pintar()` y `huecoDelMundo()` da `hueco`
+  `{v, dx, dy}` que usa `mover()` (lo de debajo sube si todo cabe en su ancho; si no, lo de la derecha se corre si no
+  choca con lo que se queda; si no, nada). Clase `nlw-mundo-oculto` en `<html>` (en modo edición, atenuada).
+- Pausa: `engancharDibujo()` pone en la INSTANCIA `viewController.repaint` una que salta el pintado (el original,
+  enlazado, en `repintar`); `update()` de NetLogo Web llama a `this.repaint()`, así que también pasa por ahí. Para
+  medir el pintado hay que envolver la instancia, no el prototipo. `pausa` (botón `.nlw-mundo-b` dentro de la vista,
+  repuesto cada 500 ms) manda sobre `cfg.mundo.pausado` y no se guarda. `nlwContenedores.pausar(true|false|null)`,
+  `mundo()`, `accionMundo('mundo-ver'|'mundo-dibujar')`.
+- NO acelera: el bucle de NetLogo Web (`session.eventLoop`) corre ticks hasta `redrawDelay()` y pinta pocas veces;
+  el tiempo es del modelo. Lo dice la guía.
+
 **Aspectos alternativos (`estilo/aspectos.js`)**
 - El nativo se oculta con una `<style>` propia; la capa `div.netlogo-widget.nlw-aspecto#nlw-aspecto-<id>` con
   `data-widget="<id>"` va al final del contenedor y se coloca en cada fotograma con `w.x/y/width/height`. Así
@@ -447,6 +459,15 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
 - `x)*100` no compila: NetLogo lee `*100` como un nombre. Hacen falta espacios. El monitor de fuego del libro
   («Conjuntos de agentes») lo tiene así; se le avisó al autor el 04-12-2026.
 
+**La guía (`guia/guia.md.html`, Markdeep)**
+- Cabeceras con `#`/`##`: `(#)` son las SIN número de Markdeep y no entran en la tabla de contenidos ni en las
+  referencias. Una referencia a una sección: `sección [Nombre exacto]` (palabra clave en español con `lang="es"`;
+  sale «sección 3.2»). Dos secciones con el mismo nombre se confunden.
+- `<iframe>` o `<script>` en el texto o en un bloque de código: escribir `&lt;`; si no, el navegador los interpreta
+  antes que Markdeep (y la página sale en crudo).
+- Dos imágenes en la misma línea se descolocan: las parejas se juntan en una imagen (`guia/img/j-*.png`, `herramientas/guia-juntar.py`, 700 px
+  de alto y 24 de separación). `guia-capturas.mjs` rehace las demás; las `j-` y las de `../capturas/` no.
+
 ## Exportar otro modelo desde NetLogo 7 (sin ratón)
 
 - NetLogo 7.0.3 está en `C:\Program Files\NetLogo 7.0.3`. Sus modelos de la biblioteca, en `models\Sample Models`.
@@ -488,4 +509,6 @@ Ver «Pendiente» en el README. En resumen:
   burbujas), personalizables por
   gráfica y para todas (en el estilo: van en los temas);
 - hecho el 04-12-2026: la página para abrir y guardar modelos (`abrir.js`, `abrir.html`) y «Publicar» (`publicado.js`);
+- hecho el 04-12-2026: la guía de uso en Markdeep (`guia/guia.md.html`) y el mundo oculto o sin dibujar (pedido por
+  el autor);
 - decidir con el autor si entra en el libro.

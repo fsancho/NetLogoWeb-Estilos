@@ -52,7 +52,8 @@ const PRUEBAS = {
   vistas: ['filas y vistas de resumen', mjs('vistas.mjs', 'estilizados/graficas.html', '$SALIDA')],
   dif: ['serie de diferencias', mjs('dif.mjs', 'estilizados/graficas.html', '$SALIDA')],
   parametros: ['opciones de las vistas y de la banda', mjs('parametros.mjs', 'estilizados/graficas.html', '$SALIDA')],
-  bigotes: ['cajas con bigotes 1,5 × RIC y atípicos', mjs('bigotes.mjs', 'estilizados/graficas.html', '$SALIDA')]
+  bigotes: ['cajas con bigotes 1,5 × RIC y atípicos', mjs('bigotes.mjs', 'estilizados/graficas.html', '$SALIDA')],
+  mundo: ['el mundo oculto y el dibujo en pausa', mjs('mundo.mjs', 'estilizados/fuego-barras.html', '$SALIDA')]
 };
 
 const args = process.argv.slice(2);

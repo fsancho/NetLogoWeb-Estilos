@@ -9,6 +9,13 @@ en el navegador al abrir la página.
 
 ## Carpetas
 
+- `guia/`: la GUÍA DE USO, `guia/guia.md.html` (Markdeep; se abre con doble clic, con `markdeep.min.js` 1.20 local y el
+  CDN como alternativa). Para quien personaliza y publica modelos sin programar: recorrido completo, referencia del panel,
+  gráficas, la nota `@interfaz`, dónde se guarda cada cosa, atajos, límites y un apartado para quien prepara páginas.
+  Sus imágenes, en `guia/img/`: `node herramientas/guia-capturas.mjs [nombres]` las rehace (r01… el recorrido, c-… los
+  contenedores, a-… los aspectos, p-… del panel; j-… son parejas juntadas con `python herramientas/guia-juntar.py`); `node
+  herramientas/guia-revisar.mjs <carpeta> [ancho alto]` espera a Markdeep, dice qué imágenes no cargan, qué enlaces
+  internos no llevan a nada y qué «sección [Nombre]» no se resolvió, y la captura en trozos para MIRARLA.
 - `modelos/`: los modelos. `rumor.nlogox` es el del capítulo «Conjuntos de agentes» (código del libro y su interfaz:
   deslizador, dos botones, dos monitores y la gráfica); `rumor-solo-grafica.nlogox`, el que se exportó.
   `fuego.nlogox` y `vida.nlogox`, los del mismo capítulo (código del libro; en fuego, `propaga` va como botón «para
@@ -81,6 +88,14 @@ en el navegador al abrir la página.
     «Descargar el modelo con esta disposición» da el `.nlogox` con las posiciones y tamaños nuevos: parte del
     modelo que va dentro de la página y cambia SOLO `x`, `y`, `width` y `height` de cada control (el resto, igual
     letra por letra). También desde la consola: `nlwEditor.nlogox()` (el texto) y `nlwEditor.descargar()`.
+  - `contenedores.js` también lleva el MUNDO OCULTO y el DIBUJO EN PAUSA (panel «Mundo»: «Visible» y «Dibujar al
+    empezar»; `cfg.mundo = {oculto, pausado}`, en la nota `@interfaz`). Oculto: no se ve (en modo edición, atenuado,
+    con «Oculto al usar la página») y, solo a la vista, lo de debajo sube a su sitio si todo cabe en su ancho; si no,
+    lo de su derecha se corre a la izquierda si así no choca con nada; si no, nada se mueve. En pausa: se salta el
+    `repaint` de NetLogo Web (el modelo y las gráficas siguen), el lienzo queda quieto y atenuado y un botón en la
+    esquina del mundo («Dibujo en pausa» / pausar) lo reanuda o lo pausa al usar la página (no se guarda). NO acelera
+    el modelo: medido en fuego-barras a velocidad máxima, pintar se lleva ~3 ms de ~1,9 s (el modelo, ~1,7 s) y NetLogo
+    Web solo pinta ~17 fotogramas en toda la ejecución. Prueba: `herramientas/pruebas/mundo.mjs`.
   - `contenedores.js`: PESTAÑAS, DESPLEGABLES, COLUMNAS y BARRAS. Un marco con barra de pestañas; cada control de NetLogo va a una
     pestaña y solo se ven los de la activa (los ocultos siguen funcionando: las gráficas reciben datos). Un
     desplegable es un marco con una cabecera: un clic lo pliega y lo despliega; plegado, sus controles no se ven y

@@ -36,6 +36,12 @@
 // (en unas columnas, cada «pestaña» es una columna; height lo calcula colocar())
 //          {"tipo":"barra","orientacion":"horizontal"|"vertical","fija":true,"abierto":true,"lado":"derecha","x":..,"y":..,
 //           "width":..,"height":..,"pestañas":[{"titulo":"Parámetros","controles":[...]}]}
+// El MUNDO (cfg.mundo = {oculto: true, pausado: true}, en el panel: «Mundo»): oculto, no se ve (en modo edición, sí,
+// atenuado) y lo de debajo (si todo lo que tiene debajo cabe en su ancho) sube a su sitio o, si no, lo de su derecha
+// se corre a la izquierda (si así no choca con nada; si choca, no se mueve nada); solo a la vista, como un desplegable
+// plegado. Pausado: no se dibuja (se salta el repaint de
+// NetLogo Web: el modelo corre igual; medido en fuego-barras, pintar es ~0,1 % del tiempo, así que NO va más deprisa: es
+// para no distraer con el mundo y fijarse en las gráficas); un botón en su esquina lo pausa y lo reanuda al usar la página.
 // Cada control se nombra por su tipo y su variable o rótulo (slider:%-seco, button:prepara,
 // plot:Evolución del incendio); los que no tienen, por su orden entre los de su tipo (output:#0).
 (function () {
@@ -83,6 +89,11 @@
       else if (g && !p && derecha && y < d.y + g.alto && y + h > d.y) { dx -= d.width - g.ancho; }
       if (barraPlegada(d) && !der(d) && derecha && y + h > d.y) { dx -= d.width - PLIEGUE; }
     });
+    if (hueco && hueco.v !== propio) {      // el mundo oculto: sube lo de debajo o se corre lo de la derecha
+      var v = hueco.v;
+      if (hueco.dy && y >= v.y + v.height - 5 && x < v.x + v.width && x + w > v.x) { dy += hueco.dy; }
+      if (hueco.dx && x >= v.x + v.width - 5 && y < v.y + v.height && y + h > v.y) { dx += hueco.dx; }
+    }
     if (p) { dx += p.dx; dy += p.dy; }
     return { dx: dx, dy: dy };
   }
@@ -111,6 +122,92 @@
     });
   }
   var vistas = new Map();     // control → {oculto, dx, dy}: lo calcula pintar()
+
+  // --- El mundo: oculto o sin dibujar --------------------------------------------------
+  var vistaMundo = function () { return widgets().find(function (w) { return w.type === 'view'; }) || null; };
+  var mundoOculto = function () { return !!(cfg.mundo && cfg.mundo.oculto) && !editando(); };
+  var pausa = null;     // lo elegido en la página con el botón del mundo (null: lo del modelo, cfg.mundo.pausado)
+  var pausado = function () { return pausa !== null ? pausa : !!(cfg.mundo && cfg.mundo.pausado); };
+  // el hueco que deja el mundo oculto: {v, dx, dy}. Si todo lo que tiene debajo (y se solapa con él en horizontal)
+  // cabe en su ancho, sube lo de debajo; si no, se corre a la izquierda lo de su derecha. Un mundo dentro de un
+  // marco solo se oculta. Lo calcula pintar()
+  var hueco = null;
+  function huecoDelMundo() {
+    hueco = null;
+    var v = vistaMundo();
+    if (!v || !mundoOculto()) { return; }
+    var enMarco = new Set(), nota = notaInterfaz(), piezas = [];
+    cfg.contenedores.forEach(function (c) {
+      c.pestañas.forEach(function (q) { q.controles.forEach(function (k) { var w = porClave(k); if (w) { enMarco.add(w); } }); });
+      piezas.push({ x: c.x, y: c.y, w: c.width, h: c.height });
+    });
+    if (enMarco.has(v)) { return; }
+    widgets().forEach(function (w) { if (w !== v && w !== nota && !enMarco.has(w)) { piezas.push({ x: w.x, y: w.y, w: w.width, h: w.height }); } });
+    var x1 = v.x + v.width, y1 = v.y + v.height;
+    var debajo = piezas.filter(function (q) { return q.y >= y1 - 5 && q.x < x1 && q.x + q.w > v.x; });
+    var derecha = piezas.filter(function (q) { return q.x >= x1 - 5 && q.y < y1 && q.y + q.h > v.y; });
+    if (debajo.length && debajo.every(function (q) { return q.x >= v.x - 10 && q.x + q.w <= x1 + 10; })) {
+      hueco = { v: v, dx: 0, dy: v.y - Math.min.apply(Math, debajo.map(function (q) { return q.y; })) };
+    } else if (derecha.length) {
+      // corrido, nada de lo de la derecha puede chocar con lo que se queda en su sitio (si no, solo se oculta)
+      var dx = v.x - Math.min.apply(Math, derecha.map(function (q) { return q.x; }));
+      var quietas = piezas.filter(function (q) { return derecha.indexOf(q) < 0; });
+      var choca = derecha.some(function (q) {
+        return quietas.some(function (o) { return q.x + dx < o.x + o.w && q.x + dx + q.w > o.x && q.y < o.y + o.h && q.y + q.h > o.y; });
+      });
+      if (!choca) { hueco = { v: v, dx: dx, dy: 0 }; }
+    }
+  }
+  // el dibujo: se salta el repaint de NetLogo Web (el modelo se actualiza igual) si está pausado u oculto
+  var repintar = null;
+  function engancharDibujo() {
+    var vc = session.widgetController.viewController;
+    if (!vc || repintar) { return; }
+    repintar = vc.repaint.bind(vc);
+    vc.repaint = function () { if (!pausado() && !mundoOculto()) { repintar(); } };
+  }
+  function dibujarAhora() { if (repintar && !mundoOculto()) { try { repintar(); } catch (e) { } } }
+  // el botón de la esquina del mundo (pausar / reanudar); NetLogo Web puede volver a pintar la vista: se repone
+  function botonMundo() {
+    var v = vistaMundo(), el = v && elementoDe(v);
+    if (!el) { return; }
+    var b = el.querySelector(':scope > .nlw-mundo-b'), p = pausado();
+    el.classList.toggle('nlw-mundo-pausado', p);
+    if (!b) {
+      b = document.createElement('button'); b.className = 'nlw-mundo-b'; b.type = 'button';
+      b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation(); ev.preventDefault();
+        pausa = !pausado(); botonMundo(); if (!pausa) { dibujarAhora(); }
+      });
+      el.appendChild(b);
+    }
+    if (b.dataset.p !== String(p)) {
+      b.dataset.p = String(p);
+      b.classList.toggle('si', p);
+      b.title = p ? 'Reanudar el dibujo del mundo' : 'Pausar el dibujo del mundo (el modelo sigue)';
+      b.innerHTML = p
+        ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg><span>Dibujo en pausa</span>'
+        : '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
+    }
+  }
+  function seccionMundo() {
+    var m = cfg.mundo || {};
+    var int = function (acc, si, tip) { return '<button class="nlw-int ' + (si ? 'si' : '') + '" data-accion="' + acc + '" title="' + tip + '"></button>'; };
+    return '<div class="nlw-fila"><span>Visible</span>' + int('mundo-ver', !m.oculto, 'Oculto: no se ve y lo de debajo (o lo de su derecha) ocupa su sitio') + '</div>' +
+      '<div class="nlw-fila"><span>Dibujar al empezar</span>' + int('mundo-dibujar', !m.pausado, 'Apagado: el mundo no se dibuja (el modelo corre igual); el botón de su esquina lo reanuda') + '</div>' +
+      '<div class="nlw-ayuda">Oculto, el mundo sigue en el modelo: se ve atenuado mientras editas. Con el dibujo en pausa, el ' +
+      'mundo se queda quieto y atenuado, y las gráficas y los monitores siguen; el botón de su esquina lo pausa o lo reanuda. ' +
+      'Para que el modelo vaya más deprisa, sube la velocidad.</div>';
+  }
+  function accionMundo(acc) {
+    var m = cfg.mundo || {};
+    if (acc === 'mundo-ver') { m.oculto = !m.oculto; }
+    else if (acc === 'mundo-dibujar') { m.pausado = !m.pausado; pausa = null; }
+    Object.keys(m).forEach(function (k) { if (!m[k]) { delete m[k]; } });
+    if (Object.keys(m).length) { cfg.mundo = m; } else { delete cfg.mundo; }
+    guardar(); pintar(); actualizar(); dibujarAhora();
+  }
   var cajas = new Map();      // índice de una barra fija → dónde se ve {x, top, ancho, alto}
 
   // --- Columnas: los controles se colocan solos ----------------------------------
@@ -276,6 +373,9 @@
     var ocultos = [], dentro = [];
     var nota = notaInterfaz();
     if (nota) { ocultos.push(nota); }
+    var vm = vistaMundo();
+    if (vm && mundoOculto()) { ocultos.push(vm); }
+    document.documentElement.classList.toggle('nlw-mundo-oculto', !!(cfg.mundo && cfg.mundo.oculto));
     cfg.contenedores.forEach(function (c) { if (auto(c)) { colocar(c); } });
     // ¿qué columnas no caben en la ventana? (en modo edición, todas en su sitio)
     apil = new Map();
@@ -285,6 +385,7 @@
       if (cols(c) && c.pestañas.length > 1 && !editando() && izq + c.x + c.width > ventana - 4) { apil.set(c, geoApilada(c)); }
     });
     planDeApiladas(izq, ventana);
+    huecoDelMundo();
     var donde = new Map();     // control → {c, i, j}: en qué marco y en qué columna está
     cajas = new Map();
     cfg.contenedores.forEach(function (c, i) {
@@ -408,6 +509,7 @@
         return '.nlw-cont[data-c="' + i + '"]{translate:0 var(--nlw-fija-' + i + ', 0px);z-index:' + capa[i] + '}';
       }).join('');
     pegar();
+    botonMundo();
     // las gráficas que vuelven a verse se reajustan a su tamaño
     if (window.Highcharts) {
       setTimeout(function () { Highcharts.charts.forEach(function (g) { if (g && g.renderTo.offsetWidth) { g.reflow(); } }); });
@@ -633,7 +735,7 @@
     vista: function (w) { return vistas.get(w) || { oculto: false, dx: 0, dy: 0 }; },
     nota: function () {
       var hay = cfg.contenedores.length || Object.keys(cfg.aspectos || {}).length || cfg.cabecera ||
-        Object.keys(cfg.estilo || {}).length || Object.keys(cfg.controles || {}).length || cfg.cajones || cfg.publicar || notaInterfaz();
+        Object.keys(cfg.estilo || {}).length || Object.keys(cfg.controles || {}).length || cfg.cajones || cfg.publicar || cfg.mundo || notaInterfaz();
       return hay ? MARCA + '\n' + JSON.stringify(cfg) : null;
     },
     config: function () { return cfg; },      // aspectos.js guarda aquí cfg.aspectos; editor.js, cfg.estilo
@@ -668,8 +770,13 @@
     },
     restablecer: function () {
       try { localStorage.removeItem(CLAVE); } catch (e) { }
-      cfg = leer(); pintar(); actualizar(); aspecto();
-    }
+      cfg = leer(); pausa = null; pintar(); actualizar(); aspecto(); dibujarAhora();
+    },
+    // el mundo (panel «Mundo» de editor.js): oculto o con el dibujo en pausa
+    seccionMundo: seccionMundo,
+    accionMundo: accionMundo,
+    mundo: function () { return { oculto: mundoOculto(), pausado: pausado(), hueco: hueco ? { dx: hueco.dx, dy: hueco.dy } : null }; },
+    pausar: function (si) { pausa = si === null ? null : !!si; botonMundo(); if (!pausado()) { dibujarAhora(); } }
   };
   // (los ajustes de cada control, cfg.controles, los aplica editor.js en aplicarAspecto)
   // el aspecto (editor.js) también va en la configuración: al leerla, se vuelve a aplicar
@@ -761,7 +868,21 @@
     '.nlw-bv .nlw-herr button{box-shadow:none}',
     '.nlw-editando .nlw-bv .nlw-dcab{padding-right:128px}',
     '.nlw-bv .nlw-dcab .nlw-cuenta{display:none !important}',
-    '.nlw-bv .nlw-renombrar{margin:7px 8px}'
+    '.nlw-bv .nlw-renombrar{margin:7px 8px}',
+    // el mundo: oculto (en modo edición, atenuado) y el botón de pausar el dibujo
+    '.nlw-editando.nlw-mundo-oculto .netlogo-view-container{opacity:.4;outline:2px dashed var(--pro-texto-3);outline-offset:-2px}',
+    '.nlw-editando.nlw-mundo-oculto .netlogo-view-container::before{content:"Oculto al usar la página";position:absolute;left:50%;top:50%;',
+    ' translate:-50% -50%;z-index:2;padding:6px 12px;border-radius:6px;background:var(--pro-panel);color:var(--pro-texto);',
+    ' font:600 13px var(--pro-letra);white-space:nowrap}',
+    '.nlw-mundo-b{position:absolute;top:8px;right:8px;z-index:3;display:flex;align-items:center;gap:6px;height:28px;min-width:28px;',
+    ' padding:0 7px;box-sizing:border-box;border:0;border-radius:14px;background:rgba(15,23,42,.6);color:#fff;cursor:pointer;',
+    ' font:600 calc(12px * var(--pro-escala, 1)) var(--pro-letra);opacity:0;transition:opacity .15s}',
+    '.netlogo-view-container:hover .nlw-mundo-b,.nlw-mundo-b:focus-visible,.nlw-mundo-b.si{opacity:1}',
+    '.nlw-mundo-b.si{padding:0 11px 0 9px;background:var(--pro-acento)}',
+    '.nlw-mundo-b:hover{background:rgba(15,23,42,.8)}.nlw-mundo-b.si:hover{filter:brightness(1.1);background:var(--pro-acento)}',
+    '.nlw-mundo-pausado canvas{filter:grayscale(.7);opacity:.55;transition:opacity .2s,filter .2s}',
+    '.nlw-editando .nlw-mundo-b{display:none}',
+    'html.nlw-editando .nlw-mundo-pausado canvas{filter:none;opacity:1}'
   ].join('\n');
   document.head.appendChild(estilo);
   hojaDinamica = document.createElement('style');
@@ -774,7 +895,9 @@
     if (wc && wc.ractive && document.querySelector('.netlogo-widget-container > .netlogo-widget')) {
       clearInterval(t);
       cfg = leer(); cargado = true;
+      engancharDibujo();
       pintar(); actualizar(); aspecto();
+      setInterval(botonMundo, 500);
       // si NetLogo Web vuelve a pintar el contenedor y se lleva los marcos, se ponen otra vez
       new MutationObserver(function () {
         if (cfg.contenedores.length && !document.querySelector('.netlogo-widget-container > .nlw-cont')) { pintar(); }
@@ -784,7 +907,8 @@
       new MutationObserver(function () {
         if (editando() !== antes) {
           antes = editando();
-          if (cfg.contenedores.some(function (c) { return desp(c) || auto(c); })) { pintar(); actualizar(); }
+          if (cfg.contenedores.some(function (c) { return desp(c) || auto(c); }) || (cfg.mundo && cfg.mundo.oculto)) { pintar(); actualizar(); }
+          dibujarAhora();
         }
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
       // las barras fijas siguen a la ventana; si la ventana cambia de ancho, unas columnas pueden apilarse
