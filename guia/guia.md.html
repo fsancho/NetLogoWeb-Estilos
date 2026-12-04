@@ -214,6 +214,9 @@ Para insertarla en otra página, «Cómo se usa» da este código. El `&lt;ifram
 Dentro de un `&lt;iframe>`, la cabecera y las barras no se quedan fijas al bajar: lo que se desplaza es la página de
 fuera.
 
+La página publicada lleva dentro NetLogo Web y Highcharts. Antes de colgarla, mira la sección [Licencia]: Highcharts
+es gratuito solo para un uso no comercial.
+
 # Referencia del panel
 
 Las secciones, en el orden del panel. Lo que se cambia se aplica en el momento, se guarda en el navegador y va en el
@@ -740,6 +743,46 @@ mirarlas.
 
 Solo hace falta para un modelo con extensiones que NetLogo Web sí tenga, o con otra versión de NetLogo:
 **File → Save As NetLogo Web…**. La página que sale va a `exportados/` y ya no se toca.
+
+# Licencia
+
+NetLogo Web con estilo es **software libre**, con la Licencia Pública General de GNU (GPL), **versión 3 o, a tu
+elección, cualquier posterior**. © 2026 Fernando Sancho Caparrini. Su texto completo está en `LICENSE.txt`, junto a
+`abrir.html` (`LICENSE` en el repositorio), y en <https://www.gnu.org/licenses/gpl-3.0.html>.
+
+Qué permite
+:   Usarlo para lo que quieras, copiarlo, repartirlo y modificarlo. Si repartes una versión modificada, tiene que ir
+    con la misma licencia y con su código (en una página web, el código ya va dentro).
+
+Sin garantía
+:   Se distribuye con la esperanza de que sea útil, pero sin ninguna garantía.
+
+Tus modelos
+:   El modelo, sus textos y sus imágenes son tuyos; la licencia que le pongas la decides tú. Lo que guarda la página
+    dentro del `.nlogox` (la nota `@interfaz`) no cambia eso.
+
+## Lo que lleva dentro cada página
+
+Cada página, la de abrir modelos y las que se publican, lleva dentro programas de otros, cada uno con su licencia:
+
+| Componente | Licencia |
+|---|---|
+| NetLogo Web (Tortoise y Galapagos), © Uri Wilensky y el CCL de Northwestern University | GPL 2 o posterior |
+| Highcharts, © Highsoft AS (las gráficas) | Propia de Highsoft: gratuita solo para uso no comercial |
+| Ractive, jQuery, CodeMirror, Chosen, markdown-js, FileSaver, crypto-js, Tone.js… | MIT |
+| localForage, Mousetrap, el limpiador de HTML de Google Caja, Scala.js | Apache 2.0 |
+| Mori (en el motor de NetLogo Web) | Eclipse Public License |
+| Markdeep y highlight.js (esta guía) | BSD |
+
+La lista completa, con versiones y autores, está en `AVISOS.txt` (`AVISOS.md` en el repositorio).
+
+## Highcharts y el uso comercial
+
+Highcharts **no es software libre**. Su licencia (<https://www.highcharts.com/license>) es gratuita para un uso no
+comercial: personal, en la enseñanza y en organizaciones sin ánimo de lucro. Para colgar una página publicada con
+fines comerciales hace falta una licencia de Highsoft. La GPL de este proyecto no cambia eso.
+
+Para la enseñanza, la investigación o una web personal, no hay que hacer nada más.
 
 <!-- Markdeep: --><style class="fallback">body{visibility:hidden;white-space:pre;font-family:monospace}</style>
 <script>window.markdeepOptions = {tocStyle: 'long'};</script>
