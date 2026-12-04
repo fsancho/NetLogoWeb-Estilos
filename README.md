@@ -13,9 +13,14 @@ en el navegador al abrir la página.
   CDN como alternativa). Para quien personaliza y publica modelos sin programar: recorrido completo, referencia del panel,
   gráficas, la nota `@interfaz`, dónde se guarda cada cosa, atajos, límites y un apartado para quien prepara páginas.
   Sus imágenes, en `guia/img/`: `node herramientas/guia-capturas.mjs [nombres]` las rehace (r01… el recorrido, c-… los
-  contenedores, a-… los aspectos, p-… del panel; j-… son parejas juntadas con `python herramientas/guia-juntar.py`); `node
-  herramientas/guia-revisar.mjs <carpeta> [ancho alto]` espera a Markdeep, dice qué imágenes no cargan, qué enlaces
+  contenedores, a-… los aspectos, p-… del panel; j-… son parejas juntadas con `python herramientas/guia-juntar.py`; x-…,
+  copias de `capturas/`, para que la guía no enlace nada fuera de su carpeta); `node
+  herramientas/guia-revisar.mjs <carpeta> [ancho alto] [guía]` espera a Markdeep, dice qué imágenes no cargan, qué enlaces
   internos no llevan a nada y qué «sección [Nombre]» no se resolvió, y la captura en trozos para MIRARLA.
+- `dist/` (no va en git): el PAQUETE para quien solo quiere usarlo, de `node herramientas/paquete.mjs [versión]` (por
+  defecto v0.1): `dist/NetLogoWeb-Estilos-<v>/` con `abrir.html` (generado de nuevo, sin fuentes, 6,1 MB), la guía
+  (solo las imágenes que usa, 6,4 MB), `ejemplos/` (fuego, fuego-barras, fuego-aspectos y graficas) y `LEEME.txt`; y al
+  lado el `.zip` (7,5 MB, con el `tar` de Windows). Para repartirlo: una «Release» de GitHub con el `.zip`.
 - `modelos/`: los modelos. `rumor.nlogox` es el del capítulo «Conjuntos de agentes» (código del libro y su interfaz:
   deslizador, dos botones, dos monitores y la gráfica); `rumor-solo-grafica.nlogox`, el que se exportó.
   `fuego.nlogox` y `vida.nlogox`, los del mismo capítulo (código del libro; en fuego, `propaga` va como botón «para

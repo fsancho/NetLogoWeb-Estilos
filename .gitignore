@@ -5,3 +5,5 @@ node_modules/
 *.log
 # Lo local de Claude Code (bloqueos, ajustes de esta máquina)
 .claude/
+# El paquete para quien solo quiere usarlo: se rehace con herramientas/paquete.mjs y se sube como Release.
+dist/

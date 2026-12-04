@@ -20,12 +20,12 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
 - Pruebas: `node herramientas/pruebas/todas.mjs` (todas; `--lista`, o por nombre; `--rehacer` rehace antes las
   páginas con editor). Tras un cambio, pasar las que le toquen y LEER lo que imprimen (no solo «bien»/«MIRAR»). Una
   prueba nueva va a `herramientas/pruebas/` (y a `PRUEBAS` de `todas.mjs`), no se queda en el scratchpad.
-- Git: repositorio LOCAL desde el 04-12-2026, sin remoto (no crear uno sin preguntar). Commit solo cuando el autor lo
-  pida. `estilizados/` no va (se rehace); `.gitattributes` con `* -text` (los `.nlogox` son CRLF).
+- Git: desde el 04-12-2026; remoto en GitHub, PRIVADO: https://github.com/fsancho/NetLogoWeb-Estilos (rama `main`;
+  no hacerlo público sin que lo diga el autor). Commit y push solo cuando el autor lo pida. `gh` no está en el PATH de
+  Bash: `"C:\Program Files\GitHub CLI\gh.exe"` desde PowerShell. `estilizados/` no va (se rehace); `.gitattributes` con `* -text` (los `.nlogox` son CRLF).
 
 - Responder SIEMPRE en español.
-- Commit y push solo cuando el autor lo pida. Es un repositorio git local (ver «Git» abajo); preguntar antes de crear
-  un remoto.
+- Commit y push solo cuando el autor lo pida (ver «Git» arriba: el repositorio de GitHub es privado).
 - Antes de borrar o sobrescribir, mirar; lo retirado va a `_antiguos/`. Lo que hay en `exportados/` no se modifica nunca.
 - Privacidad: en las capturas no deben salir el nombre de usuario de Windows ni la IP local. Los diálogos de HubNet
   muestran ambos, y la barra de título puede mostrar la ruta del usuario. No arrancar nunca un servidor HubNet.
@@ -466,7 +466,15 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
 - `<iframe>` o `<script>` en el texto o en un bloque de código: escribir `&lt;`; si no, el navegador los interpreta
   antes que Markdeep (y la página sale en crudo).
 - Dos imágenes en la misma línea se descolocan: las parejas se juntan en una imagen (`guia/img/j-*.png`, `herramientas/guia-juntar.py`, 700 px
-  de alto y 24 de separación). `guia-capturas.mjs` rehace las demás; las `j-` y las de `../capturas/` no.
+  de alto y 24 de separación). `guia-capturas.mjs` rehace las demás; las `j-` y las `x-` (copias de `capturas/`) no.
+- La guía no debe enlazar nada fuera de su carpeta (`../`): `herramientas/paquete.mjs` se niega a empaquetarla.
+
+## El paquete (`herramientas/paquete.mjs`, 04-12-2026)
+
+- `node herramientas/paquete.mjs [versión]` → `dist/NetLogoWeb-Estilos-<v>/` (abrir.html, guia/, ejemplos/ con
+  fuego, fuego-barras, fuego-aspectos y graficas, LEEME.txt con BOM y CRLF) y su `.zip`. `dist/` no va en git.
+- Probarlo descomprimido: `pruebas/abrir.mjs <abrir.html> <carpeta> <ejemplo>` (la carpeta debe existir) y
+  `guia-revisar.mjs <carpeta> 1100 1400 <guia.md.html>`. Aún sin LICENCIA: decidirlo con el autor antes de repartirlo.
 
 ## Exportar otro modelo desde NetLogo 7 (sin ratón)
 

@@ -1,12 +1,12 @@
 // Revisa la guía (guia/guia.md.html) en Chrome sin ventana: espera a Markdeep, dice qué imágenes no cargan y qué
 // enlaces internos (#…) no llevan a nada, y la captura en trozos de la ventana (para MIRARLA).
-// Uso: node herramientas/guia-revisar.mjs <carpeta-capturas> [ancho alto]
+// Uso: node herramientas/guia-revisar.mjs <carpeta-capturas> [ancho alto] [guía] (por defecto, guia/guia.md.html)
 import { spawn } from 'node:child_process';
 import { writeFileSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
 
-const [carpeta, ancho = '1100', alto = '1400'] = process.argv.slice(2);
+const [carpeta, ancho = '1100', alto = '1400', fichero = 'guia/guia.md.html'] = process.argv.slice(2);
 mkdirSync(carpeta, { recursive: true });
 const perfil = join(process.env.TEMP, 'nlw-guia-rev-' + process.pid + '-' + Date.now().toString(36));
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0',
@@ -22,7 +22,7 @@ const cmd = (method, params = {}) => new Promise(r => { pend[++id] = r; ws.send(
 const ev = async e => { const r = await cmd('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); return r.result?.value ?? r.exceptionDetails?.text; };
 await cmd('Runtime.enable'); await cmd('Page.enable');
 await cmd('Emulation.setDeviceMetricsOverride', { width: +ancho, height: +alto, deviceScaleFactor: 1, mobile: false });
-await cmd('Page.navigate', { url: pathToFileURL(resolve('guia/guia.md.html')).href });
+await cmd('Page.navigate', { url: pathToFileURL(resolve(fichero)).href });
 for (let i = 0; i < 60; i++) { await espera(250); if (await ev('!!window.alreadyProcessedMarkdeep && document.readyState === "complete"')) break; }
 await espera(1500);
 console.log(JSON.stringify(await ev(`(() => {
