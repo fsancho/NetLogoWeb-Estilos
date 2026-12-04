@@ -1,0 +1,148 @@
+# NetLogo Web con otro estilo (prueba)
+
+Proyecto independiente, todavía FUERA del libro *NetLogo. Una herramienta de modelado*: hasta dónde se puede cambiar el
+aspecto de un modelo exportado con NetLogo 7 (File → Save As NetLogo Web…) sin tocar NetLogo Web.
+
+Una exportación es UN fichero HTML (~7,4 MB) con todo dentro: el motor (Tortoise), la interfaz (Ractive), las gráficas
+(Highcharts), 15 hojas de estilo y el modelo en crudo, `<script type="text/nlogo" id="nlogo-code">`, que se compila
+en el navegador al abrir la página.
+
+## Carpetas
+
+- `modelos/`: los modelos. `rumor.nlogox` es el del capítulo «Conjuntos de agentes» (código del libro y su interfaz:
+  deslizador, dos botones, dos monitores y la gráfica); `rumor-solo-grafica.nlogox`, el que se exportó.
+  `fuego.nlogox` y `vida.nlogox`, los del mismo capítulo (código del libro; en fuego, `propaga` va como botón «para
+  siempre», un paso por tick, para ver avanzar el fuego, y se añade la gráfica que pide la actividad).
+  `fuego-completo.nlogox`: fuego con UN CONTROL DE CADA TIPO (deslizadores, interruptor, selector, entrada, nota,
+  botones de una vez y «para siempre», monitores, gráfica con tres lápices y leyenda, salida) y brasas que se apagan
+  poco a poco (matices de rojo): el banco de pruebas de los estilos.
+  `fuego-pestanas.nlogox`: el mismo con los controles repartidos en tres pestañas (Simulación, Parámetros,
+  Gráficas), definidas en su nota `@interfaz`, y una nota con Markdown.
+  `fuego-aspectos.nlogox`: las mismas pestañas con ASPECTOS ALTERNATIVOS (rueda, pasos, segmentado, indicador,
+  mini-gráfica, botones con icono), también en su nota `@interfaz`.
+  `fuego-desplegables.nlogox`: el fuego completo con una columna de tres DESPLEGABLES (Simulación, Parámetros
+  —empieza plegado— y Evolución).
+- `exportados/`: las exportaciones tal cual salen de NetLogo. NO se tocan.
+- `estilo/`: lo propio.
+  - `codice.css`: el aspecto del códice (papel, azul del códice, Palatino, versalitas).
+  - `pro.css` + `tema-pro.js`: aspecto de herramienta profesional (paneles blancos sobre gris claro, letra de interfaz,
+    cifras tabulares, un acento azul, interruptor en píldora; el mundo como visor oscuro y la salida como consola).
+    `tema-pro.js` pone la paleta del mundo y las opciones de la gráfica, y va ANTES de `graficas.js` y `mundo.js`.
+  - `editor.js`: personalizar la página desde ella misma, con un botón «Personalizar» (abrir el panel pone la página
+    en MODO EDICIÓN —interruptor «Modo edición» para apagarlo sin cerrar—; cerrarlo, la deja normal): mover y redimensionar los
+    controles (rejilla de 10 px, flechas para el ajuste fino; mientras se edita, los controles no se disparan),
+    modo claro/oscuro, color de acento, esquinas, letra, sombras y paleta del mundo (actual, códice, NetLogo). Se
+    guarda en el navegador (localStorage), por modelo. Cada cambio se guarda al momento. Las posiciones van por el NOMBRE estable del control
+    (`slider:%-seco`, `button:prepara`…), no por su número; junto a ellas, una huella de la interfaz del modelo
+    (etiqueta y coordenadas de cada control y la nota `@interfaz`, no el código): si al abrir la página el modelo
+    trae otra, lo guardado se descarta y sale un aviso. El aspecto no depende del modelo y se conserva. Va con el tema profesional (usa sus variables `--pro-*`),
+    el ÚLTIMO.
+    «Descargar el modelo con esta disposición» da el `.nlogox` con las posiciones y tamaños nuevos: parte del
+    modelo que va dentro de la página y cambia SOLO `x`, `y`, `width` y `height` de cada control (el resto, igual
+    letra por letra). También desde la consola: `nlwEditor.nlogox()` (el texto) y `nlwEditor.descargar()`.
+  - `contenedores.js`: PESTAÑAS y DESPLEGABLES. Un marco con barra de pestañas; cada control de NetLogo va a una
+    pestaña y solo se ven los de la activa (los ocultos siguen funcionando: las gráficas reciben datos). Un
+    desplegable es un marco con una cabecera: un clic lo pliega y lo despliega; plegado, sus controles no se ven y
+    lo que tiene debajo (controles y marcos que se solapan con él en horizontal) sube con una animación. Solo cambia
+    lo que se ve: las posiciones del modelo no se tocan. En modo edición todos se ven desplegados, cada cosa en su
+    sitio, y la cabecera dice «empieza plegado»; un clic cambia cómo empieza. En modo edición:
+    soltar un control dentro de un marco lo mete en la pestaña abierta, soltarlo sobre el nombre de una pestaña lo
+    lleva a ella (y soltarlo sobre la cabecera de un desplegable, a él); el marco se arrastra con sus controles y se
+    redimensiona; «+ Pestaña», «×», doble clic para renombrar, «Quitar marco». La definición va en el modelo, en una nota normal que empieza por `@interfaz` + JSON
+    (NetLogo de escritorio la ve como una nota más; aquí se oculta); la escribe la descarga del `.nlogox`. Lo que
+    cambie el usuario se guarda además en el navegador y manda sobre la nota. Va después de `editor.js`:
+
+          --css estilo/pro.css --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/mundo.js --js estilo/editor.js --js estilo/contenedores.js
+
+  - `aspectos.js`: ASPECTOS ALTERNATIVOS de los controles nativos. El control de NetLogo se oculta y en su sitio va
+    una capa propia que lee su valor en cada fotograma y lo cambia con `session.setGlobal` (o pulsando el botón
+    nativo); el modelo no cambia y NetLogo de escritorio ve los controles de siempre.
+    - deslizador → «Rueda» (arrastrar arriba/abajo, rueda del ratón, flechas; doble clic: valor inicial) o
+      «Pasos» (− valor +; mantener pulsado repite);
+    - selector → «Segmentado» (un botón por opción);
+    - monitor → «Indicador» (semicírculo; mínimo y máximo configurables, si no 0–100 para un `%` o automático) o
+      «Mini-gráfica» (el valor y su historia, un punto por tick; se vacía con `reset-ticks`);
+    - botón → «Icono» (reproducir/pausa si es «para siempre»; reiniciar si su nombre o código dice `prepara`,
+      `setup`, `reset`…; si no, paso).
+
+    Se elige en modo edición: al pulsar un control, el panel muestra «Control elegido» con su lista de aspectos.
+    Va en la configuración de `contenedores.js` (`aspectos: {"slider:%-seco": {"tipo": "rueda"}}`), así que se
+    guarda en el navegador y en la nota `@interfaz` al descargar el `.nlogox`. Va después de `contenedores.js`:
+
+          --css estilo/pro.css --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/mundo.js --js estilo/editor.js --js estilo/contenedores.js --js estilo/aspectos.js
+
+  - `nuevos.js`: CONTROLES NUEVOS de NetLogo desde la página. En modo edición, el panel tiene «Añadir un control»
+    (botón, deslizador, interruptor, selector, entrada, monitor, gráfica, salida, nota). Abre el diálogo del propio
+    NetLogo Web, con el estilo del tema. Al aceptarlo, el control va a la pestaña abierta, o debajo de todo si no
+    hay marco. En «Control elegido», «Editar…» (el mismo diálogo, para cualquier control) y «Quitar» (dos
+    pulsaciones). Son controles de NetLogo de verdad: entran en el texto del modelo y, con «Descargar el modelo»,
+    en el `.nlogox`. Los que no cambian quedan igual letra por letra; los nuevos o editados salen de
+    `session.getNlogo()`. Si se cambia el código en «NetLogo Code», también va.
+    - Se guarda en el navegador (`nlw-nuevos:<fichero>`, con la huella del modelo tal como viene).
+    - Va ANTES del cargador de NetLogo Web, porque mete lo guardado en el modelo antes de que se compile:
+
+          --pre estilo/nuevos.js --css estilo/pro.css --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/mundo.js --js estilo/editor.js --js estilo/contenedores.js --js estilo/aspectos.js
+
+    - Ojo: quitar un control cuya variable usa el código, o un botón que llama a un procedimiento que no existe,
+      deja el modelo sin compilar (NetLogo lo avisa). Los procedimientos nuevos se escriben en «NetLogo Code».
+
+  - `mundo-papel.css`: opcional; el mundo «en papel» con un filtro CSS.
+  - `graficas.js`: lo que CSS no alcanza en la gráfica (área bajo la línea, cuadro del ratón) y, si va con
+    `mundo.js`, los lápices con la paleta del mundo (salvo negro y blanco: el fondo de la gráfica sigue claro).
+  - `mundo.js`: otra PALETA para pintar el mundo (la de `window.PALETA_MUNDO` si un tema la pone; si no, la del
+    códice). Cambia también los matices de cada color (`red - 2`, `red + 2`), hacia el negro y el blanco de la paleta.
+- `herramientas/estilizar.mjs`: hace una copia de una exportación con otro modelo, otras hojas y otros scripts
+  (`--js` al final de la página; `--pre`, justo después del modelo, antes del cargador de NetLogo Web):
+
+      node herramientas/estilizar.mjs exportados/rumor.html estilizados/rumor-codice-paleta.html --modelo modelos/rumor.nlogox --css estilo/codice.css --js estilo/graficas.js --js estilo/mundo.js
+      node herramientas/estilizar.mjs exportados/rumor.html estilizados/fuego-completo-pro.html --modelo modelos/fuego-completo.nlogox --css estilo/pro.css --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/mundo.js
+      node herramientas/estilizar.mjs exportados/rumor.html estilizados/fuego-completo-editor.html --modelo modelos/fuego-completo.nlogox --css estilo/pro.css --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/mundo.js --js estilo/editor.js
+      node herramientas/estilizar.mjs exportados/rumor.html estilizados/fuego-desplegables.html --modelo modelos/fuego-desplegables.nlogox --pre estilo/nuevos.js --css estilo/pro.css --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/mundo.js --js estilo/editor.js --js estilo/contenedores.js --js estilo/aspectos.js
+
+  El modelo se cambia SIN volver a exportar: basta con sustituir el `.nlogox` que va dentro (así una sola exportación
+  sirve para todos los modelos que no usen extensiones).
+- `herramientas/capturar.mjs`: abre una página en Chrome sin ventana, ejecuta un código (p. ej. pulsar los botones) y
+  hace una captura. Con un sexto argumento, recarga la página en el mismo perfil (con su localStorage) y ejecuta ese
+  otro código: para probar lo que se guarda en el navegador.
+- `herramientas/netlogo-gui/`: scripts de PowerShell para manejar NetLogo 7 con el teclado (abrir un modelo, exportarlo).
+- `estilizados/`: las copias generadas; `capturas/`: sus capturas; `analisis/`: las hojas de estilo de la exportación.
+
+## Qué se puede cambiar, y cómo
+
+| Qué | Con qué | Notas |
+|---|---|---|
+| Colores de los controles y pestañas | CSS: variables `--color-widget-*`, `--color-tab-*`, `--font-widget`, `--widget-*-radius` | NetLogo Web ya las define: lo más limpio |
+| Forma de cada control (bordes, sombras, letras, tamaño de los valores) | CSS sobre `.netlogo-button`, `.netlogo-forever-button`, `.netlogo-slider*`, `.netlogo-monitor`, `.netlogo-plot`, `.netlogo-tab*` | algunas reglas necesitan `!important` |
+| Cabecera de NetLogo Web («powered by», Fichero/Exportar, modo de edición) | CSS (`display: none`) | |
+| Gráfica: fondo, rejilla, ejes, letras, grosor de línea, menú ≡ | CSS sobre las clases `.highcharts-*` del SVG | |
+| Gráfica: tipo de serie (área, columnas…), cuadro del ratón, animación | JS: `chart.update()` de Highcharts (`graficas.js`) | |
+| Mundo: marco, sombra, filtros globales | CSS sobre `.netlogo-view-container` y `.netlogo-canvas` | un filtro (`invert` + `hue-rotate`) pasa el fondo negro a claro conservando los tonos |
+| Mundo: paleta exacta (cada color de NetLogo → otro) | JS: sustituye tres métodos del dibujante de la vista (`mundo.js`) | métodos INTERNOS de NetLogo Web 7.0: pueden cambiar en otra versión (el script entonces no hace nada) |
+| Interruptor, selector, entrada, nota, salida | CSS sobre `.netlogo-switcher*`, `.netlogo-chooser*`, `.netlogo-input-box` / `.netlogo-multiline-input`, `.netlogo-text-box`, `.netlogo-output-widget` / `.netlogo-output-area` | el interruptor es vertical: para hacerlo horizontal, mover el botón con `left` en vez de `top` (`pro.css`) |
+| Nota con texto enriquecido | el modelo: `markdown="true"` en la nota (NetLogo 7 ya lo admite) + CSS en `pro.css` | títulos, listas, negrita, cursiva, `código`, enlaces; NO citas (`>` sale como `&gt;`); una lista necesita una línea en blanco delante |
+| Agrupar controles en pestañas o desplegables | `contenedores.js` + la nota `@interfaz` del modelo | los controles no se mueven en el HTML: los de las pestañas inactivas o los desplegables plegados se ocultan con una hoja de estilo por `id`; lo que sube, con `translate` |
+| Otro aspecto para un control (rueda, indicador, icono…) | `aspectos.js` + la nota `@interfaz` | el nativo se oculta; una capa en su sitio lo lee y lo cambia con `session.setGlobal`. Usa las variables `--pro-*` |
+| Controles nuevos (o editar y quitar los que hay) | `nuevos.js`: los diálogos de NetLogo Web (`createWidget`, `edit-widget`, `unregister-widget`) | son controles nativos y van al `.nlogox`; el código cambiado también |
+| Formas de las tortugas | el modelo (Turtle Shapes Editor) | no es cosa de estilo |
+| Posición y tamaño de los controles | el modelo (van en el `.nlogox`), o el usuario con `editor.js` | `editor.js` cambia `widget.x/y/width/height` y llama a `ractive.update()`; el tamaño del contenedor lo recalcula él |
+
+El modelo no se entera de nada de esto: para él una tortuga roja sigue siendo `red`, y los informadores, los monitores y
+la gráfica dan lo mismo.
+
+## Pendiente (si se sigue)
+
+- MÁS CONTENEDORES (decidido con el autor el 04-12-2026): hechos las pestañas y los desplegables; faltan columnas,
+  barras (laterales o de herramientas), etc., con la misma base: controles de NetLogo reordenados por el usuario y
+  la definición guardada en la nota `@interfaz` del modelo. Para los desplegables, quizá un modo «acordeón» (abrir
+  uno cierra los demás).
+
+- La cabecera (título y velocidad) sigue centrada como en NetLogo Web; en el tema profesional quedaría mejor como una
+  barra con el título a la izquierda.
+- Editor: personalizar cada control por separado (su color, ocultarlo); que funcione también con el tema del
+  códice. Comprobar que NetLogo 7 de escritorio abre un `.nlogox` exportado (solo cambian números de atributos que
+  ya estaban, así que debería).
+- Controles nuevos: comprobar en NetLogo de escritorio un `.nlogox` con controles añadidos (salen de
+  `session.getNlogo()`, con el formato de NetLogo Web 7.0.0-beta0). Los diálogos de NetLogo Web están en inglés.
+- Probar los controles en otros tamaños (un monitor estrecho con un número largo, un deslizador vertical).
+- Decidir si un día entra en el libro: como alternativa a las interfaces recreadas en JavaScript de
+  `md/libro/animaciones.js`, las exportaciones serían NetLogo de verdad, pero pesan 7,4 MB cada una.

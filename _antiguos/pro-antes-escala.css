@@ -1,0 +1,226 @@
+/* ==========================================================================
+   NetLogo Web con aspecto de herramienta profesional (prueba)
+   Se añade al final de una exportación (herramientas/estilizar.mjs), con tema-pro.js,
+   graficas.js y mundo.js. Mismos tres niveles que codice.css: variables de NetLogo Web,
+   reglas sobre sus clases (.netlogo-*) y la gráfica y el mundo.
+   Idea: paneles blancos sobre un gris muy claro; letra de interfaz y cifras tabulares;
+   un solo color de acento; el mundo y la salida, oscuros, como un visor y una consola.
+   ========================================================================== */
+
+/* --- 1. Variables ------------------------------------------------------- */
+:root {
+  --pro-fondo: #f3f4f6;
+  --pro-panel: #ffffff;
+  --pro-borde: #e2e5ea;
+  --pro-borde-fuerte: #cfd4dc;
+  --pro-texto: #111827;
+  --pro-texto-2: #4b5563;
+  --pro-texto-3: #8a93a3;
+  --pro-acento: #2563eb;
+  --pro-acento-hover: #1d4ed8;
+  --pro-acento-suave: #dbe6fd;
+  --pro-activo: #dc2626;            /* un «para siempre» en marcha */
+  --pro-oscuro: #111827;            /* el visor y la consola */
+  --pro-campo: #ffffff;             /* fondo de los campos (selector, entrada) */
+  --pro-campo-2: #f3f4f6;           /* la cajita del valor del deslizador */
+  --pro-hover: #f7f8fa;             /* fondo al pasar el ratón */
+  --pro-pista: #e5e7eb;             /* pista del deslizador */
+  --pro-rejilla: #eef0f3;           /* rejilla de la gráfica */
+  --pro-apagado: #d0d5dd;           /* interruptor apagado */
+  --pro-foco: color-mix(in srgb, var(--pro-acento) 18%, transparent);
+  --pro-sombra: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .04);
+  --pro-radio: 8px;
+  --pro-letra: "Segoe UI", Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --pro-mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+
+  --color-light-blue: var(--pro-acento-suave);
+  --color-dark-blue: var(--pro-acento);
+  --color-widget-button: var(--pro-acento);
+  --color-widget-button-active: var(--pro-activo);
+  --color-widget-button-text: #ffffff;
+  --color-widget-button-disabled: var(--pro-campo-2);
+  --color-widget-button-disabled-text: #9aa3b2;
+  --color-widget-background: var(--pro-panel);
+  --color-widget-accessories: var(--pro-acento);
+  --color-widget-accessories-neutral: var(--pro-borde-fuerte);
+  --color-widget-input-border: var(--pro-borde-fuerte);
+  --color-widget-select-border: var(--pro-borde-fuerte);
+  --color-widget-plot-background: var(--pro-panel);
+  --color-widget-plot-border: var(--pro-borde);
+  --color-widget-switch-primary: var(--pro-acento);
+  --color-widget-switch-primary-hover: var(--pro-acento-hover);
+  --color-widget-switch-off: var(--pro-apagado);
+  --color-widget-switch-off-hover: var(--pro-borde-fuerte);
+  --color-tab-background: var(--pro-panel);
+  --color-tab-hover: var(--pro-hover);
+  --color-tab-active-background: var(--pro-hover);
+  --color-tab-active-hover: var(--pro-hover);
+  --color-tab-border: var(--pro-borde);
+  --widget-outer-radius: var(--pro-radio);
+  --widget-inner-radius: 6px;
+  --widget-padding-x: 12px;
+  --widget-padding-y: 8px;
+  --font-widget: var(--pro-letra);
+}
+
+/* --- 2. La página -------------------------------------------------------- */
+body { background: var(--pro-fondo); color: var(--pro-texto); font-family: var(--pro-letra);
+  -webkit-font-smoothing: antialiased; }
+.netlogo-model { border: none !important; background: transparent !important; }
+.netlogo-powered-by, .netlogo-export-wrapper, .netlogo-interface-unlocker,
+.netlogo-model-orientation, .netlogo-toggle-container { display: none !important; }
+.netlogo-model-title { font-family: var(--pro-letra); font-size: 17px; font-weight: 600; color: var(--pro-texto);
+  letter-spacing: -.01em; }
+
+/* la velocidad del modelo: compacta, como una barra de herramientas */
+.netlogo-speed-slider .netlogo-label { font-size: 11px; color: var(--pro-texto-3); font-style: normal;
+  font-variant-numeric: tabular-nums; }
+.netlogo-beautiful-button { background: var(--pro-panel) !important; border: 1px solid var(--pro-borde-fuerte) !important;
+  border-radius: 6px !important; color: var(--pro-texto-2) !important; box-shadow: none !important;
+  width: 22px; height: 22px; line-height: 1; }
+.netlogo-beautiful-button:hover { background: var(--pro-hover) !important; }
+
+/* --- 3. Los controles: paneles ------------------------------------------ */
+.netlogo-widget { font-family: var(--pro-letra) !important; }
+.netlogo-slider, .netlogo-monitor, .netlogo-plot, .netlogo-switcher, .netlogo-chooser, .netlogo-input-box {
+  background: var(--pro-panel) !important;
+  border: 1px solid var(--pro-borde) !important;
+  border-radius: var(--pro-radio) !important;
+  box-shadow: var(--pro-sombra);
+  box-sizing: border-box;
+}
+/* rótulos: pequeños, en versales y gris; el valor manda */
+.netlogo-label { color: var(--pro-texto-2); font-size: 11px; font-weight: 600; font-style: normal;
+  text-transform: uppercase; letter-spacing: .05em; }
+
+/* botones: los de una vez, secundarios (blancos); los «para siempre», con el acento */
+.netlogo-button { border-radius: var(--pro-radio) !important; box-shadow: var(--pro-sombra);
+  transition: background-color .12s, border-color .12s, box-shadow .12s; }
+.netlogo-button .netlogo-label { color: inherit; font-size: 13px; font-weight: 600; text-transform: none;
+  letter-spacing: 0; }
+.netlogo-button.netlogo-command:not(.netlogo-forever-button) {
+  background: var(--pro-panel) !important; color: var(--pro-texto) !important;
+  border: 1px solid var(--pro-borde-fuerte) !important; }
+.netlogo-button.netlogo-command:not(.netlogo-forever-button):hover { background: var(--pro-hover) !important;
+  border-color: var(--pro-texto-3) !important; }
+.netlogo-button.netlogo-command:not(.netlogo-forever-button):active { background: var(--pro-campo-2) !important; }
+.netlogo-forever-button { border: 1px solid transparent !important; }
+.netlogo-forever-button:not(.netlogo-disabled):hover { background: var(--pro-acento-hover) !important; }
+.netlogo-forever-button.netlogo-active, .netlogo-forever-button.netlogo-active:hover {
+  background: var(--pro-activo) !important; box-shadow: 0 0 0 3px rgba(220, 38, 38, .18); }
+.netlogo-button.netlogo-disabled { background: var(--color-widget-button-disabled) !important;
+  color: var(--color-widget-button-disabled-text) !important; border: 1px dashed var(--pro-borde-fuerte) !important;
+  box-shadow: none; }
+.netlogo-forever-button .netlogo-forever-icon { right: 8px; bottom: 50%; transform: translateY(50%); opacity: .85; }
+
+/* deslizador: pista fina, relleno de acento y un tirador blanco con sombra */
+.netlogo-slider-label { display: flex; align-items: center; }
+.netlogo-slider-bar { height: 4px !important; border-radius: 2px !important; background: var(--pro-pista) !important; }
+.netlogo-slider-bar > .netlogo-slider-bar-fill { background: var(--pro-acento) !important; border-radius: 2px !important; }
+.netlogo-slider-bar > .netlogo-slider-bar-handle { width: 14px !important; height: 14px !important;
+  background: var(--pro-campo) !important; border: 2px solid var(--pro-acento) !important;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .25) !important; }
+.netlogo-slider-value { font-family: var(--pro-mono); font-size: 12px; color: var(--pro-texto-3); }
+.netlogo-slider-value-input { font-family: var(--pro-mono) !important; font-size: 13px !important;
+  color: var(--pro-texto) !important; background: var(--pro-campo-2) !important; border: 1px solid transparent !important;
+  border-radius: 5px !important; text-align: right; padding: 1px 4px !important; box-shadow: none !important;
+  width: 6ch !important; box-sizing: content-box; }
+.netlogo-slider-value-input:focus { border-color: var(--pro-acento) !important; background: var(--pro-campo) !important;
+  outline: none; }
+
+/* interruptor: una píldora horizontal a la derecha del rótulo */
+.netlogo-switcher { justify-content: space-between; }
+.netlogo-switcher-element { width: 34px !important; min-width: 34px !important; height: 20px !important;
+  border-radius: 10px !important; transition: background-color .15s; }
+.netlogo-switcher-element > .netlogo-switcher-element-knob { width: 16px !important; height: 16px !important;
+  top: 2px !important; scale: 1 !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .3) !important;
+  transition: left .15s ease-in-out !important; }
+input[type=checkbox]:checked ~ .netlogo-switcher-element > .netlogo-switcher-element-knob { left: 16px !important; }
+input[type=checkbox]:not(:checked) ~ .netlogo-switcher-element > .netlogo-switcher-element-knob { left: 2px !important; }
+
+/* selector y entrada: campos de formulario */
+.netlogo-chooser, .netlogo-input-box { justify-content: center !important; gap: 4px; padding: 6px 12px !important; }
+.netlogo-chooser > .netlogo-label, .netlogo-input-box > .netlogo-label { height: auto !important; overflow: visible !important;
+  line-height: 1.3; }
+.netlogo-chooser-select, .netlogo-multiline-input {
+  font-family: var(--pro-letra) !important; font-size: 13px !important; color: var(--pro-texto) !important;
+  background-color: var(--pro-campo) !important; border: 1px solid var(--pro-borde-fuerte) !important;
+  border-radius: 6px !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .05) !important;
+  padding: 2px 8px !important; height: 26px; min-height: 26px; flex-grow: 0 !important; box-sizing: border-box; }
+.netlogo-multiline-input { margin: 0 !important; }
+.netlogo-multiline-input[data-type=number] { font-family: var(--pro-mono) !important; color: var(--pro-texto) !important; }
+.netlogo-chooser-select:focus, .netlogo-multiline-input:focus { outline: none;
+  border-color: var(--pro-acento) !important; box-shadow: 0 0 0 3px var(--pro-foco) !important; }
+
+/* monitores: el valor grande, en cifras tabulares, alineado a la izquierda */
+.netlogo-monitor { padding: 8px 12px !important; justify-content: space-between; }
+.netlogo-monitor .flex-row { justify-content: flex-start !important; }
+.netlogo-monitor .netlogo-value { background: transparent !important; border: none !important; box-shadow: none !important;
+  padding: 0 !important; font-family: var(--pro-letra); font-size: 22px; font-weight: 600; line-height: 1.15;
+  color: var(--pro-texto); font-variant-numeric: tabular-nums; letter-spacing: -.01em; text-align: left;
+  min-height: 0 !important; max-width: 100% !important; overflow: hidden !important; white-space: nowrap; }
+
+/* nota: texto de ayuda, gris, con un filete de acento */
+.netlogo-text-box { color: var(--pro-texto-3) !important; font-family: var(--pro-letra) !important;
+  font-size: 11.5px !important; line-height: 1.45; white-space: pre-wrap; border-left: 2px solid var(--pro-acento-suave);
+  padding: 2px 0 2px 10px !important; box-sizing: border-box; }
+
+/* salida: una consola oscura */
+.netlogo-output-widget { background: var(--pro-oscuro) !important; border: 1px solid #1f2937 !important;
+  border-radius: var(--pro-radio) !important; padding: 0 !important; box-shadow: var(--pro-sombra); overflow: hidden; }
+.netlogo-output-area { background: transparent !important; color: #d1d5db !important; font-family: var(--pro-mono) !important;
+  font-size: 12px !important; line-height: 1.6; padding: 10px 12px !important; white-space: pre-wrap; }
+.netlogo-output-area::before { content: "SALIDA"; display: block; font-family: var(--pro-letra); font-size: 10px;
+  font-weight: 600; letter-spacing: .08em; color: #6b7280; margin-bottom: 6px; }
+
+/* pestañas (Command Center, Code, Info) */
+.netlogo-tab-area { border-radius: var(--pro-radio) !important; overflow: hidden; box-shadow: var(--pro-sombra); }
+.netlogo-tab { border-color: var(--pro-borde) !important; }
+.netlogo-tab-text { font-family: var(--pro-letra); font-size: 13px; font-weight: 600; color: var(--pro-texto);
+  letter-spacing: 0; }
+
+/* --- 4a. La gráfica: SVG de Highcharts ---------------------------------- */
+.netlogo-plot { overflow: hidden !important; }
+.highcharts-background { fill: var(--pro-panel) !important; }
+.highcharts-plot-background { fill: transparent !important; }
+.highcharts-grid-line { stroke: var(--pro-rejilla) !important; }
+.highcharts-axis-line { stroke: var(--pro-borde-fuerte) !important; }
+.highcharts-tick { stroke: transparent !important; }
+.highcharts-title, .highcharts-title * { font-family: var(--pro-letra) !important; font-size: 12.5px !important;
+  font-weight: 600 !important; fill: var(--pro-texto) !important; color: var(--pro-texto) !important; }
+.highcharts-axis-labels text { font-family: var(--pro-letra) !important; fill: var(--pro-texto-3) !important;
+  font-size: 10.5px !important; font-variant-numeric: tabular-nums; }
+.highcharts-axis-title { font-family: var(--pro-letra) !important; fill: var(--pro-texto-2) !important;
+  font-size: 10.5px !important; }
+.highcharts-legend-item text { font-family: var(--pro-letra) !important; fill: var(--pro-texto-2) !important;
+  font-size: 11px !important; font-weight: 500 !important; }
+.highcharts-exporting-group, .highcharts-contextbutton { display: none; }
+.highcharts-graph { stroke-linejoin: round; stroke-linecap: round; }
+
+/* --- 4b. El mundo: un visor oscuro --------------------------------------- */
+.netlogo-view-container { background: var(--pro-oscuro) !important; border: 1px solid #1f2937 !important;
+  border-radius: var(--pro-radio) !important; box-shadow: 0 4px 12px rgba(16, 24, 40, .12) !important;
+  overflow: hidden; }
+.netlogo-canvas { border-radius: 0 !important; }
+
+/* --- 5. Nota con Markdown (markdown="true" en el .nlogox): una ficha de texto ---------------
+   NetLogo Web la convierte en HTML (h1-h6, p, ul/ol, a, code, strong, em) dentro del mismo <pre>;
+   se distingue de una nota normal porque tiene bloques dentro (:has).                          */
+.netlogo-text-box:has(> h1, > h2, > h3, > h4, > p, > ul, > ol, > pre, > table) {
+  white-space: normal !important; color: var(--pro-texto-2) !important; font-size: 12.5px !important;
+  line-height: 1.5; background: var(--pro-panel) !important; border: 1px solid var(--pro-borde) !important;
+  border-radius: var(--pro-radio) !important; padding: 10px 14px !important; overflow: auto; }
+.netlogo-text-box h1, .netlogo-text-box h2, .netlogo-text-box h3, .netlogo-text-box h4 {
+  color: var(--pro-texto); font-weight: 600; letter-spacing: -.01em; margin: .2em 0 .45em; line-height: 1.25; }
+.netlogo-text-box h1 { font-size: 17px; } .netlogo-text-box h2 { font-size: 15px; }
+.netlogo-text-box h3 { font-size: 13.5px; } .netlogo-text-box h4 { font-size: 12.5px; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--pro-texto-3); }
+.netlogo-text-box p { margin: .35em 0; }
+.netlogo-text-box ul, .netlogo-text-box ol { margin: .35em 0; padding-left: 1.3em; }
+.netlogo-text-box li { margin: .15em 0; }
+.netlogo-text-box li::marker { color: var(--pro-acento); font-weight: 600; }
+.netlogo-text-box strong { color: var(--pro-texto); font-weight: 600; }
+.netlogo-text-box a { color: var(--pro-acento); text-decoration: none; border-bottom: 1px solid var(--pro-acento-suave); }
+.netlogo-text-box a:hover { border-bottom-color: var(--pro-acento); }
+.netlogo-text-box code { font-family: var(--pro-mono); font-size: .92em; background: var(--pro-campo-2); color: var(--pro-texto);
+  padding: 1px 5px; border-radius: 4px; }

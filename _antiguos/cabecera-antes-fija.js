@@ -1,0 +1,149 @@
+// La cabecera del tema profesional: una barra con el título (y, si se quiere, un subtítulo) a la izquierda, y
+// la velocidad y los ticks de NetLogo Web a la derecha.
+// - Editable: en modo edición (editor.js), un clic en el título o en el subtítulo los cambia en su sitio (Intro
+//   o salir del campo: guardar; Esc: dejarlo). Un título vacío vuelve al del modelo; un subtítulo vacío se quita.
+//   En el panel, «Cabecera»: si se ven la velocidad y los ticks.
+// - Se guarda en la configuración de contenedores.js (cfg.cabecera = {titulo, subtitulo, velocidad, ticks}): en
+//   el navegador y en la nota @interfaz del .nlogox al descargarlo.
+// - Los nodos de NetLogo Web no se mueven (los gestiona Ractive): su título se oculta, la barra es propia y la
+//   fila de la velocidad (.netlogo-display-horizontal) se sube con CSS hasta quedar dentro de la barra.
+// Va con el tema profesional, después de editor.js y contenedores.js:
+//   ... --js estilo/editor.js --js estilo/contenedores.js --js estilo/cabecera.js
+(function () {
+  var ALTO = 64, MARGEN = 10;   // MARGEN: los controles de un modelo suelen empezar en x = 10
+  var barra = null, original = '', ultimo = '';
+  var editando = function () { return document.documentElement.classList.contains('nlw-editando'); };
+  var cfg = function () { return window.nlwContenedores ? nlwContenedores.config() : {}; };
+  var cab = function () { return cfg().cabecera || {}; };
+  function guardar(cambios) {
+    var c = cfg(), n = Object.assign({}, c.cabecera || {}, cambios);
+    Object.keys(n).forEach(function (k) { if (n[k] == null || n[k] === '') { delete n[k]; } });
+    if (Object.keys(n).length) { c.cabecera = n; } else { delete c.cabecera; }
+    if (window.nlwContenedores) { nlwContenedores.guardar(); }
+    pintar();
+  }
+  function escapa(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // --- La barra --------------------------------------------------------------------
+  function pintar() {
+    var cabNL = document.querySelector('.netlogo-header');
+    if (!cabNL) { return; }
+    if (!original) { var h = document.querySelector('.netlogo-model-title'); original = h ? h.textContent.trim() : ''; }
+    if (!barra || !barra.isConnected) {
+      barra = document.createElement('div');
+      barra.className = 'nlw-cabecera';
+      cabNL.parentNode.insertBefore(barra, cabNL);
+    }
+    var c = cab(), titulo = c.titulo || original, ed = editando();
+    barra.innerHTML = '<div class="nlw-cab-textos">' +
+      '<div class="nlw-cab-titulo" data-campo="titulo"' + (ed ? ' title="Clic: cambiar el título"' : '') + '>' + escapa(titulo) + '</div>' +
+      (c.subtitulo || ed ? '<div class="nlw-cab-sub' + (c.subtitulo ? '' : ' nlw-vacio') + '" data-campo="subtitulo"' +
+        (ed ? ' title="Clic: cambiar el subtítulo"' : '') + '>' + escapa(c.subtitulo || 'Añadir un subtítulo') + '</div>' : '') +
+      '</div>';
+    var raiz = document.documentElement.classList;
+    raiz.add('nlw-con-cabecera');
+    raiz.toggle('nlw-sin-velocidad', c.velocidad === false);
+    raiz.toggle('nlw-sin-ticks', c.ticks === false);
+    document.title = titulo;
+    ultimo = JSON.stringify(c) + ed;
+  }
+
+  // el título o el subtítulo, en su sitio
+  document.addEventListener('click', function (ev) {
+    var campo = ev.target.closest('.nlw-cabecera [data-campo]');
+    if (!campo || !editando()) { return; }
+    var clave = campo.dataset.campo, c = cab();
+    var entrada = document.createElement('input');
+    entrada.className = 'nlw-cab-entrada' + (clave === 'subtitulo' ? ' nlw-cab-entrada-sub' : '');
+    entrada.value = clave === 'titulo' ? (c.titulo || original) : (c.subtitulo || '');
+    entrada.placeholder = clave === 'titulo' ? original : 'Subtítulo';
+    campo.replaceWith(entrada);
+    entrada.focus(); entrada.select();
+    var hecho = false;
+    function terminar(guarda) {
+      if (hecho) { return; }
+      hecho = true;
+      var v = entrada.value.trim(), cambio = {};
+      if (guarda) {
+        cambio[clave] = clave === 'titulo' && v === original ? '' : v;
+        guardar(cambio);
+      } else { pintar(); }
+    }
+    entrada.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') { terminar(true); } else if (e.key === 'Escape') { terminar(false); }
+    });
+    entrada.addEventListener('blur', function () { terminar(true); });
+  });
+
+  // --- Lo que usa editor.js (la sección del panel) ----------------------------------
+  window.nlwCabecera = {
+    seccion: function () {
+      var c = cab();
+      return '<div class="nlw-sec"><div class="nlw-titulo">Cabecera</div>' +
+        '<div class="nlw-fila"><span>Velocidad</span><button class="nlw-int ' + (c.velocidad === false ? '' : 'si') +
+        '" data-accion="cab-velocidad"></button></div>' +
+        '<div class="nlw-fila"><span>Ticks</span><button class="nlw-int ' + (c.ticks === false ? '' : 'si') +
+        '" data-accion="cab-ticks"></button></div>' +
+        '<div class="nlw-ayuda">En modo edición, un clic en el título o en el subtítulo los cambia.</div>' +
+        (c.titulo || c.subtitulo ? '<button class="nlw-accion" data-accion="cab-restablecer">Volver al título del modelo</button>' : '') +
+        '</div>';
+    },
+    accion: function (acc) {
+      var c = cab();
+      if (acc === 'cab-velocidad') { guardar({ velocidad: c.velocidad === false ? null : false }); }
+      else if (acc === 'cab-ticks') { guardar({ ticks: c.ticks === false ? null : false }); }
+      else if (acc === 'cab-restablecer') { guardar({ titulo: null, subtitulo: null }); }
+    },
+    pintar: pintar
+  };
+
+  // --- Estilo ---------------------------------------------------------------------------
+  var estilo = document.createElement('style');
+  estilo.textContent = [
+    '.nlw-con-cabecera .netlogo-header{display:none !important}',
+    '.nlw-cabecera{box-sizing:border-box;height:' + ALTO + 'px;margin:0 0 0 ' + MARGEN + 'px;padding:0 20px;display:flex;align-items:center;',
+    ' background:var(--pro-panel);border:1px solid var(--pro-borde);border-radius:calc(var(--pro-radio) + 2px);box-shadow:var(--pro-sombra)}',
+    '.nlw-cab-textos{display:flex;flex-direction:column;justify-content:center;min-width:0;max-width:55%;gap:2px}',
+    '.nlw-cab-titulo{font:600 17px var(--pro-letra);letter-spacing:-.01em;color:var(--pro-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.nlw-cab-sub{font:400 12.5px var(--pro-letra);color:var(--pro-texto-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.nlw-cab-sub.nlw-vacio{font-style:italic;opacity:.7}',
+    '.nlw-editando .nlw-cab-titulo,.nlw-editando .nlw-cab-sub{cursor:text;border-radius:4px;outline:1.5px dashed transparent;outline-offset:2px}',
+    '.nlw-editando .nlw-cab-titulo:hover,.nlw-editando .nlw-cab-sub:hover{outline-color:var(--pro-acento)}',
+    '.nlw-cab-entrada{height:26px;width:300px;max-width:100%;padding:0 8px;box-sizing:border-box;border:1px solid var(--pro-acento);border-radius:6px;',
+    ' outline:none;box-shadow:0 0 0 3px var(--pro-foco);background:var(--pro-campo);color:var(--pro-texto);font:600 15px var(--pro-letra)}',
+    '.nlw-cab-entrada-sub{height:22px;font:400 12.5px var(--pro-letra)}',
+    // la fila de la velocidad, subida dentro de la barra, a la derecha
+    '.nlw-con-cabecera .netlogo-display-horizontal{box-sizing:border-box;height:' + ALTO + 'px;margin:-' + ALTO + 'px 0 0 ' + MARGEN + 'px;',
+    ' padding:0 18px;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;position:relative}',
+    // en modo edición, sitio debajo para los botones que van encima de los marcos («+ Pestaña», «Quitar marco»)
+    '.nlw-editando.nlw-con-cabecera .netlogo-display-horizontal{margin-bottom:34px}',
+    '.nlw-con-cabecera .netlogo-speed-slider{pointer-events:auto;margin:0 !important;padding:0 !important;flex:none !important;width:auto !important}',
+    '.nlw-con-cabecera .netlogo-speed-slider-layout{display:flex !important;flex-direction:row !important;align-items:center;gap:12px}',
+    '.nlw-con-cabecera .model-speed-input{display:flex;align-items:center;gap:6px}',
+    '.nlw-con-cabecera .model-speed-slider-interface{width:120px !important}',
+    '.nlw-con-cabecera .netlogo-speed-slider-layout > .netlogo-label{margin:0 !important;letter-spacing:.06em;text-transform:uppercase;font-weight:600}',
+    '.nlw-con-cabecera .netlogo-speed-slider-layout > .netlogo-label:first-child{font-size:0}',
+    '.nlw-con-cabecera .netlogo-speed-slider-layout > .netlogo-label:first-child::before{content:"Velocidad";font-size:11px}',
+    '.nlw-con-cabecera .netlogo-speed-slider-layout > .netlogo-label:last-child{min-width:84px;box-sizing:border-box;padding:4px 10px;border-radius:999px;',
+    ' background:var(--pro-campo-2);color:var(--pro-texto-2);text-align:center;font-variant-numeric:tabular-nums}',
+    '.nlw-sin-velocidad .netlogo-speed-slider-layout > .netlogo-label:first-child,.nlw-sin-velocidad .model-speed-input{display:none !important}',
+    '.nlw-sin-ticks .netlogo-speed-slider-layout > .netlogo-label:last-child{display:none !important}'
+  ].join('\n');
+  document.head.appendChild(estilo);
+
+  // --- Arranque: cuando estén NetLogo Web y contenedores.js; después, si algo cambia (restablecer, otra
+  // pintura de NetLogo Web, el modo edición), se vuelve a pintar ---------------------------------------
+  var intentos = 0;
+  var t = setInterval(function () {
+    if (document.querySelector('.netlogo-header .netlogo-model-title') && window.nlwContenedores) {
+      clearInterval(t);
+      pintar();
+      setInterval(function () {
+        if (!barra || !barra.isConnected || (JSON.stringify(cab()) + editando()) !== ultimo) {
+          if (!document.querySelector('.nlw-cab-entrada')) { pintar(); }
+        }
+      }, 300);
+    } else if (++intentos > 300) { clearInterval(t); }
+  }, 100);
+})();

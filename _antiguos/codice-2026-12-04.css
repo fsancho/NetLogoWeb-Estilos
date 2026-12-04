@@ -1,0 +1,102 @@
+/* ==========================================================================
+   NetLogo Web con el aspecto de un códice (prueba)
+   Se añade al final de una exportación de NetLogo Web (herramientas/estilizar.mjs).
+   Tres niveles: 1) las variables de color que NetLogo Web ya define; 2) reglas
+   sobre sus clases (.netlogo-*); 3) la gráfica (SVG de Highcharts) y el mundo
+   (un <canvas>: solo se le puede poner marco o filtros).
+   ========================================================================== */
+
+/* --- 1. Variables de NetLogo Web ---------------------------------------- */
+:root {
+  --acento: #1d3a5f;            /* el del códice */
+  --acento-suave: #b9c4d2;
+  --teja: #8a3324;
+  --papel: #fbf8f1;
+  --papel-oscuro: #f1ebdd;
+  --tinta: #2b2b2b;
+
+  --color-light-blue: #e4e9f0;
+  --color-dark-blue: var(--acento);
+  --color-widget-button: var(--acento);
+  --color-widget-button-active: var(--teja);   /* un «para siempre» en marcha */
+  --color-widget-button-text: #fdfbf6;
+  --color-widget-background: var(--papel-oscuro);
+  --color-widget-accessories: var(--teja);
+  --color-widget-input-border: var(--acento-suave);
+  --color-widget-plot-background: var(--papel);
+  --color-widget-plot-border: var(--acento-suave);
+  --color-tab-background: var(--papel-oscuro);
+  --color-tab-hover: #e7dfcc;
+  --color-tab-active-background: #e7dfcc;
+  --color-tab-border: var(--acento-suave);
+  --widget-outer-radius: 2px;
+  --widget-inner-radius: 2px;
+  --font-widget: Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+/* --- 2. La página y los controles --------------------------------------- */
+body { background: var(--papel); color: var(--tinta); font-family: var(--font-widget); }
+
+/* fuera la cabecera de NetLogo Web (powered by, Fichero/Exportar, modo de edición) */
+.netlogo-powered-by, .netlogo-export-wrapper, .netlogo-interface-unlocker,
+.netlogo-model-orientation, .netlogo-toggle-container { display: none !important; }
+.netlogo-model-title { font-family: "Playfair Display", Palatino, Georgia, serif; font-size: 26px;
+  color: var(--acento); font-variant: small-caps; letter-spacing: .04em; }
+.netlogo-model { border: none !important; background: transparent !important; }
+
+/* todos los controles: tarjetas de papel con un filete fino */
+.netlogo-widget { font-family: var(--font-widget) !important; }
+.netlogo-slider, .netlogo-monitor, .netlogo-plot, .netlogo-switcher, .netlogo-chooser, .netlogo-input-box {
+  background: var(--papel-oscuro) !important;
+  border: 1px solid var(--acento-suave) !important;
+  box-shadow: 2px 2px 0 rgba(29, 58, 95, .12);
+}
+.netlogo-label { color: var(--acento); font-size: 13px; font-style: italic; }
+
+/* botones: rótulo en versalitas; los «para siempre», con un filete de otro color */
+.netlogo-button { font-size: 14px !important; font-variant: small-caps; letter-spacing: .05em;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, .25); transition: transform .08s; }
+.netlogo-button .netlogo-label { color: inherit; font-style: normal; font-size: 15px; }
+.netlogo-button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(0, 0, 0, .25); }
+.netlogo-forever-button { border-left: 6px solid var(--teja) !important; }
+
+/* deslizador: barra del color del acento y botón como una cuenta */
+.netlogo-slider-bar > .netlogo-slider-bar-fill { background: var(--acento) !important; }
+.netlogo-slider-bar > .netlogo-slider-bar-handle { background: var(--papel) !important;
+  border: 3px solid var(--teja) !important; }
+.netlogo-slider-value-input { font-family: var(--font-widget); border: 1px solid var(--acento-suave) !important;
+  background: var(--papel) !important; color: var(--acento); }
+
+/* monitores: el valor grande, como una cifra en el margen */
+.netlogo-monitor .netlogo-value { background: transparent !important; border: none !important;
+  border-bottom: 1px solid var(--acento-suave) !important; border-radius: 0 !important;
+  font-size: 20px; line-height: 1.1; padding: 0 2px !important; color: var(--acento);
+  font-variant-numeric: oldstyle-nums; text-align: right; }
+.netlogo-monitor .netlogo-label { line-height: 1.2; }
+
+/* pestañas (Command Center, Code, Info) */
+.netlogo-tab-area { border-radius: 2px !important; }
+.netlogo-tab-text { font-family: var(--font-widget); font-weight: normal; font-variant: small-caps;
+  letter-spacing: .06em; color: var(--acento); }
+
+/* --- 3a. La gráfica: SVG de Highcharts ----------------------------------
+   Sus colores van como atributos del SVG, a los que una regla CSS siempre gana;
+   los textos llevan estilo en línea, de ahí los !important.              */
+.highcharts-background { fill: var(--papel) !important; }
+.highcharts-plot-background { fill: transparent !important; }
+.highcharts-grid-line { stroke: #e4dccb !important; stroke-dasharray: 2 3; }
+.highcharts-axis-line, .highcharts-tick { stroke: var(--acento) !important; }
+.highcharts-title, .highcharts-title * { font-family: var(--font-widget) !important; font-size: 14px !important;
+  fill: var(--acento) !important; color: var(--acento) !important; font-style: italic; }
+.highcharts-axis-labels text, .highcharts-axis-title, .highcharts-legend-item text {
+  font-family: var(--font-widget) !important; fill: #555 !important; font-size: 11px !important; }
+.highcharts-exporting-group, .highcharts-contextbutton { display: none; }   /* el menú ≡ */
+.highcharts-graph { stroke-width: 2.5px !important; stroke-linejoin: round; }
+
+/* --- 3b. El mundo: un <canvas> que pinta NetLogo -------------------------
+   CSS solo puede enmarcarlo y filtrarlo (los colores de patches y tortugas
+   los decide el modelo).                                                  */
+/* el marco va en el contenedor, no en el canvas: así un filtro del canvas no lo cambia */
+.netlogo-view-container { background: var(--papel-oscuro) !important; border: 1px solid var(--acento-suave);
+  box-shadow: 3px 3px 0 rgba(29, 58, 95, .15); border-radius: 0 !important; }
+.netlogo-canvas { border-radius: 0 !important; }

@@ -1,0 +1,3 @@
+/* Opcional: el mundo «en papel». Invertir los colores y girar el tono 180° deja el fondo negro
+   en crema y conserva, más o menos, el tono de cada color (el rojo sigue rojo, el azul, azul). */
+.netlogo-canvas { filter: invert(.95) hue-rotate(180deg) sepia(.1) saturate(2.2) contrast(1.15); }

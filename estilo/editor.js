@@ -1,0 +1,1168 @@
+// Personalizar la interfaz desde la propia página: mover y redimensionar los controles y cambiar el
+// aspecto (claro/oscuro, acento, esquinas, letra y su tamaño, densidad, sombras, paleta del mundo y, en «Más opciones», colores de
+// fondo, paneles y texto, cabecera, botones, bordes, rótulos y gráficas). Todo se guarda en el navegador
+// (localStorage), por modelo; el aspecto, con contenedores.js, en su configuración (cfg.estilo): así va
+// también en la nota @interfaz del .nlogox. Se puede descargar y cargar como .json (con el logotipo de la
+// cabecera), para llevarlo a otro modelo.
+// AJUSTES DE CADA CONTROL («Control elegido», en modo edición): su acento, su fondo (con texto claro si es oscuro),
+// su tamaño de letra, sin marco, oculto; una SALIDA, además, con Markdown (su texto se ve interpretado, como en una
+// nota con markdown="true", y se actualiza con cada output-print). Van en cfg.controles (o guardado.controles sin contenedores.js), por el
+// nombre estable del control; se aplican con una hoja generada que vuelve a declarar en el control las variables
+// del tema (las de :root se resuelven en :root: cambiar --pro-acento en el control no cambiaría --color-widget-button).
+// Va con el tema profesional, DESPUÉS de los demás scripts:
+//   --css estilo/pro.css --js estilo/tema-pro.js --js estilo/graficas.js --js estilo/mundo.js --js estilo/editor.js
+//
+// Cómo mueve los controles: cada control de NetLogo Web es un componente de Ractive cuya posición sale
+// del objeto `widget` (x, y, width, height: lo mismo que guarda el .nlogox). Se cambia ese objeto y se
+// llama a ractive.update(); NetLogo Web lo vuelve a pintar en su sitio (el contenedor lo agranda ajustarContenedor).
+// Mientras se edita, los clics no llegan a los controles (se paran en la fase de captura).
+(function () {
+  var codigo = document.getElementById('nlogo-code');
+  // abrir.js (la página para abrir modelos) pone window.nlwClaveModelo: lo guardado va con su sesión, no con el nombre
+  var CLAVE = 'nlw-estilo:' + (window.nlwClaveModelo || (codigo && codigo.getAttribute('data-filename')) || location.pathname);
+  var REJILLA = 10, ESQUINA = 14;
+  var guardado = leer();
+  var ractive = null, original = {}, editando = false, arrastre = null, elegido = null, masAbierto = false;
+
+  function leer() { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } }
+  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (e) { } }
+  guardado.pos = guardado.pos || {};
+  guardado.aspecto = guardado.aspecto || {};
+
+  // --- Aspecto ----------------------------------------------------------------
+  var OSCURO = {
+    '--pro-fondo': '#0b0f17', '--pro-panel': '#141a24', '--pro-borde': '#232c3b', '--pro-borde-fuerte': '#334155',
+    '--pro-texto': '#e5e7eb', '--pro-texto-2': '#a8b3c5', '--pro-texto-3': '#7d889c', '--pro-campo': '#0f141d',
+    '--pro-campo-2': '#1c2431', '--pro-hover': '#1a2230', '--pro-pista': '#2a3444', '--pro-rejilla': '#1f2733',
+    '--pro-apagado': '#3a4556', '--pro-oscuro': '#070a10', '--color-widget-button-disabled-text': '#5f6b7e',
+    '--pro-sombra': '0 1px 2px rgba(0, 0, 0, .4)'
+  };
+  var LETRAS = {
+    sistema: '"Segoe UI", Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
+    serif: 'Charter, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
+    mono: '"Cascadia Mono", "JetBrains Mono", Consolas, Menlo, monospace'
+  };
+  var ACENTOS = ['#2563eb', '#7c3aed', '#0d9488', '#16a34a', '#ea580c', '#e11d48', '#475569'];
+  var PALETAS = {
+    pro: window.PALETA_MUNDO ? JSON.parse(JSON.stringify(window.PALETA_MUNDO)) : {},
+    codice: { 0: [251, 248, 241], 15: [176, 65, 46], 105: [29, 58, 95], 55: [74, 124, 89], 45: [214, 168, 52],
+              35: [139, 101, 66], 9.9: [43, 43, 43] },
+    netlogo: {}
+  };
+  var POR_DEFECTO = { familia: 'tarjetas', modo: 'claro', acento: '#2563eb', radio: 8, letra: 'sistema', tamano: 100, densidad: 'normal', sombras: true, paleta: 'pro',
+    fondo: '', panel: '', texto: '', cabecera: 'panel', botones: 'contorno', bordes: true, versales: true,
+    graficas: (window.ESTILO_GRAFICAS || {}).area === false ? 'lineas' : 'areas',
+    grafs: '' };   // grafs: las opciones de TODAS las gráficas (graficas-mas.js), un objeto; '' = ninguna
+  var COLORES = [['fondo', 'Fondo'], ['panel', 'Paneles'], ['texto', 'Texto']];
+  // FAMILIAS de controles (familias.css): cambian forma y relleno de todos los controles. Clase nlw-fam-<k> en <html>
+  // (tarjetas, la de pro.css, sin clase). La muestra: un botón y un deslizador en pequeño (SVG de 64 × 40).
+  var A = 'style="fill:var(--pro-acento)"', AS = 'style="stroke:var(--pro-acento)"';
+  var FAMILIAS = [
+    { k: 'tarjetas', nombre: 'Tarjetas', ayuda: 'Paneles blancos con borde y sombra suave',
+      svg: '<rect x="3" y="4" width="58" height="32" rx="5" fill="#fff" stroke="#d5d9e0"/><rect x="9" y="10" width="22" height="10" rx="3" fill="#fff" stroke="#9aa3b2"/>' +
+        '<line x1="9" y1="28" x2="55" y2="28" stroke="#e2e5ea" stroke-width="2"/><line x1="9" y1="28" x2="36" y2="28" stroke-width="2" ' + AS + '/>' +
+        '<circle cx="36" cy="28" r="3.5" fill="#fff" stroke-width="1.5" ' + AS + '/>' },
+    { k: 'plano', nombre: 'Plano', ayuda: 'Sin tarjetas: los controles sobre el fondo, con líneas finas',
+      svg: '<rect x="9" y="8" width="22" height="10" rx="2" fill="#e5e7eb"/><line x1="4" y1="36" x2="60" y2="36" stroke="#d5d9e0"/>' +
+        '<line x1="9" y1="28" x2="55" y2="28" stroke="#d5d9e0"/><line x1="9" y1="28" x2="36" y2="28" ' + AS + '/><circle cx="36" cy="28" r="2.8" ' + A + '/>' },
+    { k: 'tactil', nombre: 'Táctil', ayuda: 'Grandes y redondeados, fáciles de pulsar (pizarra digital, tableta)',
+      svg: '<rect x="3" y="3" width="58" height="34" rx="11" fill="#fff" stroke="#e2e5ea"/><rect x="9" y="8" width="26" height="12" rx="6" ' + A + '/>' +
+        '<line x1="11" y1="28" x2="53" y2="28" stroke="#e2e5ea" stroke-width="5" stroke-linecap="round"/>' +
+        '<line x1="11" y1="28" x2="34" y2="28" stroke-width="5" stroke-linecap="round" ' + AS + '/><circle cx="35" cy="28" r="6" fill="#fff" stroke-width="2" ' + AS + '/>' },
+    { k: 'clasico', nombre: 'Clásico', ayuda: 'Como NetLogo de escritorio: botones lila, deslizadores verdes, monitores beis',
+      svg: '<rect x="4" y="4" width="26" height="13" rx="1.5" fill="#bcbcef" stroke="#7272b8"/><rect x="34" y="4" width="26" height="13" rx="1.5" fill="#ece7c9" stroke="#a59f7c"/>' +
+        '<rect x="4" y="21" width="56" height="15" rx="1.5" fill="#a8dcab" stroke="#5e9c62"/><line x1="9" y1="31" x2="55" y2="31" stroke="#555"/>' +
+        '<rect x="30" y="26" width="4" height="9" fill="#e8e8e8" stroke="#555" stroke-width=".8"/>' },
+    { k: 'consola', nombre: 'Consola', ayuda: 'Oscuro, letra monoespaciada y bordes finos: un instrumento',
+      svg: '<rect x="2" y="2" width="60" height="36" rx="2" fill="#0a0d12"/><rect x="6" y="6" width="52" height="28" rx="1" fill="#10151c" stroke="#222b37"/>' +
+        '<rect x="10" y="10" width="22" height="9" rx="1" fill="none" ' + AS + '/><line x1="10" y1="27" x2="54" y2="27" stroke="#222b37" stroke-width="1.5"/>' +
+        '<line x1="10" y1="27" x2="35" y2="27" stroke-width="1.5" ' + AS + '/><rect x="34" y="23" width="3" height="8" ' + A + '/>' }
+  ];
+
+  // dónde se guarda el aspecto: con contenedores.js, en su configuración (va al .nlogox); si no, en lo de editor.js.
+  // Lo que se guardó antes en editor.js pasa a la configuración la primera vez.
+  function almacen() {
+    var C = window.nlwContenedores;
+    if (!C || !C.listo || !C.listo()) { return guardado.aspecto; }
+    var cfg = C.config();
+    if (!cfg.estilo) {
+      cfg.estilo = {};
+      if (Object.keys(guardado.aspecto).length) {
+        Object.assign(cfg.estilo, guardado.aspecto); guardado.aspecto = {}; guardar(); C.guardar();
+      }
+    }
+    return cfg.estilo;
+  }
+  function guardarAspecto() {
+    if (window.nlwContenedores && nlwContenedores.listo && nlwContenedores.listo()) { nlwContenedores.guardar(); } else { guardar(); }
+  }
+  function aspecto() { return Object.assign({}, POR_DEFECTO, almacen()); }
+  var areaActual = null;
+  function aplicarAspecto(sinPanel) {
+    var a = aspecto(), raiz = document.documentElement.style, clases = document.documentElement.classList;
+    Object.keys(OSCURO).forEach(function (k) { raiz.removeProperty(k); });
+    if (a.modo === 'oscuro') { Object.keys(OSCURO).forEach(function (k) { raiz.setProperty(k, OSCURO[k]); }); }
+    // colores propios, encima de los del modo: los matices (bordes, campos, textos secundarios) salen de ellos
+    if (a.fondo) { raiz.setProperty('--pro-fondo', a.fondo); }
+    if (a.panel) {
+      raiz.setProperty('--pro-panel', a.panel); raiz.setProperty('--pro-campo', a.panel);
+      [['--pro-hover', 4], ['--pro-campo-2', 7], ['--pro-borde', 12], ['--pro-pista', 12], ['--pro-borde-fuerte', 20]]
+        .forEach(function (m) { raiz.setProperty(m[0], 'color-mix(in srgb, var(--pro-texto) ' + m[1] + '%, var(--pro-panel))'); });
+    }
+    if (a.texto) {
+      raiz.setProperty('--pro-texto', a.texto);
+      raiz.setProperty('--pro-texto-2', 'color-mix(in srgb, var(--pro-texto) 75%, var(--pro-panel))');
+      raiz.setProperty('--pro-texto-3', 'color-mix(in srgb, var(--pro-texto) 55%, var(--pro-panel))');
+    }
+    FAMILIAS.forEach(function (f) { clases.toggle('nlw-fam-' + f.k, f.k !== 'tarjetas' && a.familia === f.k); });
+    // otra familia puede cambiar la letra (consola, clásico): Highcharts vuelve a medir leyenda y ejes
+    if (familiaActual !== a.familia) { if (familiaActual !== null || a.familia !== 'tarjetas') { redibujarGraficas(); } familiaActual = a.familia; }
+    clases.toggle('nlw-cab-acento', a.cabecera === 'acento');
+    clases.toggle('nlw-cab-oscura', a.cabecera === 'oscura');
+    clases.toggle('nlw-botones-relleno', a.botones === 'relleno');
+    clases.toggle('nlw-botones-suave', a.botones === 'suave');
+    clases.toggle('nlw-sin-bordes', !a.bordes);
+    clases.toggle('nlw-sin-versales', !a.versales);
+    if (window.estiloGraficas && estiloGraficas.area && areaActual !== a.graficas) {
+      areaActual = a.graficas; estiloGraficas.area(a.graficas === 'areas');
+    }
+    raiz.setProperty('--pro-acento', a.acento);
+    raiz.setProperty('--pro-acento-hover', 'color-mix(in srgb, ' + a.acento + ' 82%, black)');
+    raiz.setProperty('--pro-acento-suave', 'color-mix(in srgb, ' + a.acento + ' 22%, var(--pro-panel))');
+    raiz.setProperty('--pro-radio', a.radio + 'px');
+    raiz.setProperty('--widget-inner-radius', Math.max(0, a.radio - 2) + 'px');
+    // la consola, con la letra del sistema, va en monoespaciada (también la cabecera y los marcos)
+    raiz.setProperty('--pro-letra', a.familia === 'consola' && a.letra === 'sistema' ? LETRAS.mono : (LETRAS[a.letra] || LETRAS.sistema));
+    ponerEscala(a.tamano);
+    ponerDensidad(a.densidad);
+    pintarAjustes();
+    if (!a.sombras) { raiz.setProperty('--pro-sombra', 'none'); }
+    else if (a.modo !== 'oscuro') { raiz.removeProperty('--pro-sombra'); }
+    document.documentElement.classList.toggle('nlw-oscuro', a.modo === 'oscuro');
+    if (window.estiloMundo) { window.estiloMundo.paleta(PALETAS[a.paleta] || PALETAS.pro); }
+    if (window.Highcharts) { Highcharts.charts.forEach(function (g) { if (g) { g.redraw(false); } }); }
+    if (!sinPanel) { pintarPanel(); }
+  }
+  // el tamaño de letra (en %): --pro-escala multiplica todos los de la página (pro.css, cabecera, marcos, aspectos).
+  // Highcharts coloca sus textos midiéndolos: hay que volver a dibujar las gráficas con el tamaño nuevo
+  var escalaActual = 100, plazoEscala = null;
+  var familiaActual = null;
+  function ponerEscala(pc) {
+    pc = +pc || 100;
+    document.documentElement.style.setProperty('--pro-escala', String(pc / 100));
+    if (pc === escalaActual) { return; }
+    escalaActual = pc;
+    pintarAjustes();
+    redibujarGraficas();
+  }
+  function redibujarGraficas() {
+    clearTimeout(plazoEscala);
+    plazoEscala = setTimeout(function () {
+      if (!window.Highcharts) { return; }
+      Highcharts.charts.forEach(function (g) {
+        if (!g) { return; }
+        // Highcharts guarda lo que mide cada texto (renderer.cache) por texto y estilo en línea, no por la letra que
+        // pone el CSS: se vacía. La leyenda se rehace (update la destruye y la vuelve a crear): así mide otra vez
+        if (g.renderer) { g.renderer.cache = {}; g.renderer.cacheKeys = []; }
+        if (g.legend && g.legend.update) { g.legend.update({}, false); }
+        g.isDirtyLegend = true; g.isDirtyBox = true;
+        g.axes.forEach(function (e) { e.isDirty = true; });
+        g.redraw(false);
+      });
+    }, 60);
+  }
+  // la densidad: --pro-densidad multiplica los rellenos de dentro de los controles (pro.css, aspectos.js) y el alto de
+  // la cabecera; no el tamaño ni el sitio de los controles, ni las cabeceras de los marcos (moverían las columnas).
+  // En las gráficas, el margen (spacing de Highcharts) desde el del tema
+  var DENSIDADES = { compacta: 0.75, normal: 1, amplia: 1.25 }, densidadActual = 1;
+  var margenGrafica = ((((window.ESTILO_GRAFICAS || {}).opciones || {}).chart || {}).spacing) || [10, 10, 15, 10];
+  function ponerDensidad(nombre) {
+    var f = DENSIDADES[nombre] || 1;
+    document.documentElement.style.setProperty('--pro-densidad', String(f));
+    if (f === densidadActual) { return; }
+    densidadActual = f;
+    if (!window.Highcharts) { return; }
+    Highcharts.charts.forEach(function (g) {
+      if (g) { g.update({ chart: { spacing: margenGrafica.map(function (m) { return Math.round(m * f); }) } }, true, false, false); }
+    });
+  }
+  if (window.Highcharts) {   // una gráfica que se cree después (otra pestaña, un control nuevo), con el margen de ahora
+    Highcharts.addEvent(Highcharts.Chart, 'load', function () {
+      if (densidadActual !== 1) { this.update({ chart: { spacing: margenGrafica.map(function (m) { return Math.round(m * densidadActual); }) } }, true, false, false); }
+    });
+  }
+  // solo se guarda lo que difiere de lo de siempre (la nota del .nlogox queda corta)
+  function poner(k, v) {
+    var s = almacen();
+    if (v === POR_DEFECTO[k] || v === '' || v == null) { delete s[k]; } else { s[k] = v; }
+    guardarAspecto();
+  }
+  function cambiar(k, v) { poner(k, v); aplicarAspecto(); }
+  // el valor que tiene ahora una variable CSS, como #rrggbb para un <input type=color>
+  function colorDe(variable) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+    if (/^#[0-9a-f]{6}$/i.test(v)) { return v; }
+    if (/^#[0-9a-f]{3}$/i.test(v)) { return '#' + v.slice(1).split('').map(function (c) { return c + c; }).join(''); }
+    return '#888888';
+  }
+  // el estilo, en un .json (con el logotipo de la cabecera), y de vuelta
+  function descargarEstilo() {
+    var datos = { tipo: 'nlw-estilo', v: 1, estilo: Object.assign({}, almacen()) };
+    var cab = window.nlwContenedores && nlwContenedores.config().cabecera;
+    if (cab && cab.logo) { datos.logo = cab.logo; }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
+    a.download = (((codigo && codigo.getAttribute('data-filename')) || 'modelo').replace(/\.nlogox?$/, '')) + '-estilo.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function cargarEstilo(texto) {
+    var d;
+    try { d = JSON.parse(texto); } catch (e) { d = null; }
+    if (!d || d.tipo !== 'nlw-estilo' || typeof d.estilo !== 'object') { aviso('Ese fichero no es un estilo de esta página.'); return false; }
+    ponerEstilo(d.estilo, d.logo);
+    return true;
+  }
+  // el estilo entero (lo de antes se quita; solo claves de POR_DEFECTO, sin las que valen lo de por defecto) y, si
+  // viene, el logotipo de la cabecera. Lo usan cargarEstilo y temas.js
+  function ponerEstilo(estilo, logo) {
+    var s = almacen();
+    Object.keys(s).forEach(function (k) { delete s[k]; });
+    Object.keys(estilo || {}).forEach(function (k) { if (k in POR_DEFECTO && estilo[k] !== POR_DEFECTO[k]) { s[k] = estilo[k]; } });
+    guardarAspecto();
+    if (logo && window.nlwCabecera && nlwCabecera.logo) { nlwCabecera.logo(logo); }
+    aplicarAspecto();
+  }
+  // --- Ajustes de cada control ---------------------------------------------------
+  function ajustesAlmacen() {
+    var C = window.nlwContenedores;
+    if (!C || !C.listo || !C.listo()) { return (guardado.controles = guardado.controles || {}); }
+    var cfg = C.config();
+    return (cfg.controles = cfg.controles || {});
+  }
+  function ajustesDe(w) { return ajustesAlmacen()[clave(w)] || {}; }
+  function ponerAjuste(w, k, v) {
+    var todos = ajustesAlmacen(), c = clave(w), a = Object.assign({}, todos[c] || {});
+    if (v == null || v === '' || (k === 'letra' && +v === 100) || (k === 'marco' && v === true) || (k === 'visible' && v === true)) { delete a[k]; }
+    else { a[k] = v; }
+    if (Object.keys(a).length) { todos[c] = a; } else { delete todos[c]; }
+    guardarAspecto();
+    pintarAjustes();
+  }
+  // ¿un color es oscuro? (luminancia de #rrggbb)
+  function oscuro(hex) {
+    var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+    if (!m) { return false; }
+    var l = [1, 2, 3].map(function (i) { var c = parseInt(m[i], 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] < 0.22;
+  }
+  // --- Salida con Markdown --------------------------------------------------------
+  // El texto de la salida (pre.netlogo-output-area, lo escribe NetLogo Web) se oculta y, encima, un div.nlw-md lo
+  // muestra pasado por el mismo intérprete que las notas de NetLogo Web (window.markdown.toHTML y
+  // window.html_sanitize). Cada INTERVALO_MD ms se mira si el texto ha cambiado (output-print, clear-output); el div
+  // se vuelve a meter si NetLogo Web pinta otra vez el control.
+  var INTERVALO_MD = 200, hayMarkdown = function () { return !!(window.markdown && markdown.toHTML && window.html_sanitize); };
+  function aHTML(texto) {
+    try {
+      return window.html_sanitize(markdown.toHTML(texto),
+        function (u) { return /^https?:\/\//.test(String(u)) ? u : null; },   // enlaces: solo a la web
+        function (x) { return x; });
+    } catch (e) { return '<pre>' + esc(texto) + '</pre>'; }
+  }
+  var salidasMd = [];   // [{w, div, texto}]
+  function salidasMarkdown() {
+    if (!hayMarkdown() || !window.session || !session.widgetController) { return; }
+    var todos = ajustesAlmacen();
+    salidasMd = widgets().filter(function (w) { return w.type === 'output' && (todos[clave(w)] || {}).md; })
+      .map(function (w) { return salidasMd.find(function (o) { return o.w === w; }) || { w: w, div: null, texto: null }; });
+    document.querySelectorAll('.nlw-md').forEach(function (d) {     // las de salidas que ya no lo llevan
+      if (!salidasMd.some(function (o) { return o.div === d; })) { d.remove(); }
+    });
+    revisarMd();
+  }
+  function revisarMd() {
+    salidasMd.forEach(function (o) {
+      var el = elementoDe(o.w), pre = el && el.querySelector('.netlogo-output-area');
+      if (!pre) { return; }
+      if (!o.div || o.div.parentNode !== el) {
+        o.div = document.createElement('div');
+        o.div.className = 'nlw-md';
+        el.appendChild(o.div); o.texto = null;
+      }
+      var t = pre.textContent;
+      if (t === o.texto) { return; }
+      var abajo = o.div.scrollHeight - o.div.scrollTop - o.div.clientHeight < 8;   // seguía el final: que lo siga
+      o.texto = t;
+      o.div.innerHTML = t.trim() ? aHTML(t) : '';
+      if (abajo) { o.div.scrollTop = o.div.scrollHeight; }
+    });
+  }
+  setInterval(function () { if (salidasMd.length) { revisarMd(); } }, INTERVALO_MD);
+
+  var hojaAjustes = null, letrasAntes = '';
+  function pintarAjustes() {
+    if (!window.session || !session.widgetController) { return; }
+    if (!hojaAjustes) { hojaAjustes = document.createElement('style'); hojaAjustes.id = 'nlw-ajustes'; document.head.appendChild(hojaAjustes); }
+    var todos = ajustesAlmacen(), reglas = [], letras = [];
+    widgets().forEach(function (w) {
+      var a = todos[clave(w)];
+      if (!a) { return; }
+      var el = elementoDe(w);
+      var s = (el ? '#' + CSS.escape(el.id) + ',' : '') + '#nlw-aspecto-' + w.id;
+      var v = [];
+      if (a.acento) {
+        v.push('--pro-acento:' + a.acento,
+          '--pro-acento-hover:color-mix(in srgb, ' + a.acento + ' 82%, black)',
+          '--pro-acento-suave:color-mix(in srgb, ' + a.acento + ' 22%, var(--pro-panel))',
+          '--pro-foco:color-mix(in srgb, ' + a.acento + ' 18%, transparent)',
+          '--color-dark-blue:var(--pro-acento)', '--color-light-blue:var(--pro-acento-suave)',
+          '--color-widget-button:var(--pro-acento)', '--color-widget-accessories:var(--pro-acento)',
+          '--color-widget-switch-primary:var(--pro-acento)', '--color-widget-switch-primary-hover:var(--pro-acento-hover)');
+      }
+      if (a.fondo) {
+        if (oscuro(a.fondo)) {
+          v.push('--pro-texto:#f3f4f6', '--pro-texto-2:color-mix(in srgb, #f3f4f6 78%, ' + a.fondo + ')',
+            '--pro-texto-3:color-mix(in srgb, #f3f4f6 58%, ' + a.fondo + ')', 'color:var(--pro-texto)');
+        }
+        v.push('--pro-panel:' + a.fondo, '--pro-campo:color-mix(in srgb, var(--pro-texto) 6%, var(--pro-panel))');
+        [['--pro-hover', 5], ['--pro-campo-2', 9], ['--pro-borde', 14], ['--pro-pista', 16], ['--pro-borde-fuerte', 24], ['--pro-rejilla', 10], ['--pro-apagado', 28]]
+          .forEach(function (m) { v.push(m[0] + ':color-mix(in srgb, var(--pro-texto) ' + m[1] + '%, var(--pro-panel))'); });
+        v.push('--color-widget-background:var(--pro-panel)', '--color-widget-plot-background:var(--pro-panel)',
+          '--color-widget-plot-border:var(--pro-borde)', '--color-widget-input-border:var(--pro-borde-fuerte)',
+          '--color-widget-select-border:var(--pro-borde-fuerte)', '--color-widget-accessories-neutral:var(--pro-borde-fuerte)',
+          '--color-widget-switch-off:var(--pro-apagado)');
+      }
+      if (a.letra) { v.push('--pro-escala:' + (escalaActual / 100) * (a.letra / 100)); letras.push(w.id + ':' + a.letra); }
+      if (v.length) { reglas.push(s + '{' + v.join(';') + '}'); }
+      if (a.acento && el) {   // un botón de una vez, con contorno (blanco): el acento, en su texto y su borde
+        reglas.push('html:not(.nlw-botones-relleno):not(.nlw-botones-suave) #' + CSS.escape(el.id) +
+          '.netlogo-command:not(.netlogo-forever-button):not(.netlogo-disabled){color:var(--pro-acento) !important;' +
+          'border-color:color-mix(in srgb, var(--pro-acento) 55%, var(--pro-panel)) !important}');
+      }
+      if (a.marco === false) {
+        reglas.push(s.split(',').map(function (x) { return 'html ' + x; }).join(',') +
+          '{background:transparent !important;border-color:transparent !important;box-shadow:none !important}');
+      }
+      if (a.md && el && w.type === 'output' && hayMarkdown()) {   // su texto, oculto; encima, el div.nlw-md
+        reglas.push('#' + CSS.escape(el.id) + ' > .netlogo-output-area{visibility:hidden}');
+        reglas.push('html #' + CSS.escape(el.id) + '{background:var(--pro-panel) !important;border-color:var(--pro-borde) !important}');
+      }
+      if (a.visible === false) {
+        reglas.push(s.split(',').map(function (x) { return 'html:not(.nlw-editando) ' + x; }).join(',') + '{display:none !important}');
+        reglas.push(s.split(',').map(function (x) { return 'html.nlw-editando ' + x; }).join(',') + '{opacity:.35}');
+      }
+    });
+    hojaAjustes.textContent = reglas.join('\n');
+    salidasMarkdown();
+    if (window.nlwGraficas) { nlwGraficas.aplicar(); }   // graficas-mas.js: las opciones de cada gráfica (ajuste «graf»)
+    // una gráfica con otro tamaño de letra: Highcharts vuelve a medir sus textos
+    var l = letras.join(',') + '|' + escalaActual;
+    if (l !== letrasAntes) { letrasAntes = l; redibujarGraficas(); }
+  }
+
+  function elegirFichero(tipos, hecho) {
+    var f = document.createElement('input');
+    f.type = 'file'; f.accept = tipos; f.style.display = 'none';
+    f.addEventListener('change', function () {
+      var fichero = f.files && f.files[0];
+      f.remove();
+      if (fichero) { hecho(fichero); }
+    });
+    document.body.appendChild(f); f.click();
+  }
+
+  // --- Disposición ------------------------------------------------------------
+  function widgets() { return session.widgetController.widgets(); }
+  // Nombre ESTABLE de un control (el mismo que usa contenedores.js): tipo + variable, rótulo u orden; así lo
+  // guardado no se aplica a otro control si el modelo gana o pierde controles. Si dos se llamaran igual, el
+  // segundo lleva «#1», el tercero «#2»…
+  function clave(w) {
+    var ws = widgets();
+    var base = function (o) {
+      return o.type + ':' + (o.variable || (o.type !== 'textBox' && o.display) || o.source ||
+        ('#' + ws.filter(function (x) { return x.type === o.type; }).indexOf(o)));
+    };
+    var b = base(w), iguales = ws.filter(function (o) { return base(o) === b; });
+    var n = iguales.indexOf(w);
+    return n > 0 ? b + '#' + n : b;
+  }
+  // Huella de la interfaz TAL COMO VIENE EN EL MODELO: etiqueta y coordenadas de cada control y la nota
+  // @interfaz (no el código). Si cambia, lo guardado en el navegador era para otra versión del modelo.
+  var huellaModelo = (function () {
+    var h = null;
+    return function () {
+      if (h) { return h; }
+      var texto = '';
+      try {
+        // el modelo tal como viene (nuevos.js puede haberle añadido controles guardados en el navegador)
+        var doc = new DOMParser().parseFromString(window.nlwModeloOriginal || codigo.textContent, 'application/xml');
+        var ws = doc.querySelector('widgets');
+        Array.prototype.forEach.call(ws ? ws.children : [], function (e) {
+          texto += e.tagName + ['x', 'y', 'width', 'height'].map(function (a) { return ',' + e.getAttribute(a); }).join('') + ';';
+          if (e.tagName === 'note' && e.textContent.trim().indexOf('@interfaz') === 0) { texto += e.textContent.trim(); }
+        });
+      } catch (e) { texto = window.nlwModeloOriginal || (codigo ? codigo.textContent : ''); }
+      var x = 5381;   // djb2
+      for (var i = 0; i < texto.length; i++) { x = ((x << 5) + x + texto.charCodeAt(i)) | 0; }
+      return (h = (x >>> 0).toString(16));
+    };
+  })();
+  function widgetDe(el) {
+    // un control nativo (id="netlogo-<tipo>-<n>") o la capa de otro aspecto (aspectos.js, data-widget="<n>")
+    var m = el && el.dataset && el.dataset.widget ? [null, el.dataset.widget] : el && el.id && el.id.match(/^netlogo-[a-zA-Z]+-(\d+)$/);
+    if (!m) { return null; }
+    var id = +m[1];
+    return widgets().find(function (w) { return w.id === id; }) || null;
+  }
+  function elementoDe(w) {
+    return document.querySelector('.netlogo-widget-container > [id$="-' + w.id + '"].netlogo-widget');
+  }
+  function reajustarGrafica(el) {
+    if (!window.Highcharts || !el) { return; }
+    Highcharts.charts.forEach(function (g) { if (g && el.contains(g.renderTo)) { g.reflow(); } });
+  }
+  function colocar(w, p) {
+    w.x = p.x; w.y = p.y;
+    if (w.type !== 'view') { w.width = p.width; w.height = p.height; }
+  }
+  // el tamaño del contenedor: NetLogo Web lo recalcula (máximo de x + ancho, y + alto) solo en su
+  // modo de edición; aquí, igual, tras cada cambio
+  function ajustarContenedor() {
+    var co = window.nlwContenedores;
+    var ws = widgets().filter(function (w) { return !(co && co.excluido(w)); });   // no la nota @interfaz
+    var e = co ? co.extension() : { width: 0, height: 0 };                      // y los marcos de contenedores.js
+    // tal como se ven: sin los ocultos (pestaña cerrada, desplegable plegado) y lo que ha subido, más arriba
+    var vista = function (w) { return co && co.vista ? co.vista(w) : { oculto: false, dx: 0, dy: 0 }; };
+    ractive.set({
+      width: Math.max.apply(Math, [e.width].concat(ws.map(function (w) {
+        var v = vista(w); return v.oculto ? 0 : w.x + (v.dx || 0) + w.width + (w.type === 'plot' ? 3 : 0);
+      }))),
+      height: Math.max.apply(Math, [e.height].concat(ws.map(function (w) {
+        var v = vista(w); return v.oculto ? 0 : w.y + w.height + (v.dy || 0);
+      })))
+    });
+  }
+  function actualizar() { ractive.update(); ajustarContenedor(); }
+  function guardarPos(w) { guardado.pos[clave(w)] = { x: w.x, y: w.y, width: w.width, height: w.height }; guardar(); }
+  // un aviso que desaparece solo
+  var AVISO_MODELO = 'El modelo ha cambiado desde la última vez: se usan su disposición y sus pestañas; lo guardado en este navegador para la versión anterior se ha descartado.';
+  var cajaAviso = null, plazoAviso = null;
+  function aviso(texto) {      // si ya hay uno a la vista, se añade como otra línea
+    if (!cajaAviso) {
+      cajaAviso = document.createElement('div');
+      cajaAviso.className = 'nlw-aviso';
+      document.body.appendChild(cajaAviso);
+    }
+    if (Array.prototype.some.call(cajaAviso.children, function (l) { return l.textContent === texto; })) { return; }   // ya está
+    var linea = document.createElement('div');
+    linea.textContent = texto;
+    cajaAviso.appendChild(linea);
+    clearTimeout(plazoAviso);
+    plazoAviso = setTimeout(function () {
+      var c = cajaAviso;
+      cajaAviso = null;
+      c.classList.add('fuera');
+      setTimeout(function () { c.remove(); }, 600);
+    }, 7000);
+  }
+  function aplicarDisposicion() {
+    // lo guardado era para otra versión del modelo: fuera, con aviso
+    var h = huellaModelo();
+    if (guardado.huella && guardado.huella !== h && Object.keys(guardado.pos).length) {
+      guardado.pos = {};
+      aviso(AVISO_MODELO);
+    }
+    guardado.huella = h;
+    // lo guardado antes con el número del control (versiones anteriores de este script), a su nombre estable
+    Object.keys(guardado.pos).forEach(function (k) {
+      if (/^\d+$/.test(k)) {
+        var w = widgets().find(function (o) { return o.id === +k; });
+        if (w && !guardado.pos[clave(w)]) { guardado.pos[clave(w)] = guardado.pos[k]; }
+        delete guardado.pos[k];
+      }
+    });
+    guardar();
+    widgets().forEach(function (w) {
+      original[w.id] = original[w.id] || { x: w.x, y: w.y, width: w.width, height: w.height };
+      var p = guardado.pos[clave(w)];
+      if (p) { colocar(w, p); }
+    });
+    actualizar();
+    document.querySelectorAll('.netlogo-plot').forEach(reajustarGrafica);
+  }
+  function restablecerDisposicion() {
+    widgets().forEach(function (w) { if (original[w.id]) { colocar(w, original[w.id]); } });
+    guardado.pos = {}; guardar(); actualizar();
+    if (window.nlwContenedores) { nlwContenedores.restablecer(); }
+    document.querySelectorAll('.netlogo-plot').forEach(reajustarGrafica);
+  }
+  var redondea = function (v) { return Math.round(v / REJILLA) * REJILLA; };
+
+  // --- Exportar la disposición al .nlogox --------------------------------------
+  // Parte del .nlogox que va dentro de la página (<script id="nlogo-code">) y cambia SOLO los atributos
+  // x, y, width y height de cada control (del mundo, solo x e y: su tamaño sale de patchSize); el resto
+  // del fichero queda igual, letra por letra. (session.getNlogo() de NetLogo Web lo rehace entero: cambia
+  // la versión, el tamaño del mundo y el formato.) Los controles se numeran en el orden de <widgets>.
+  var ETIQUETA = { view: 'view', slider: 'slider', button: 'button', monitor: 'monitor', plot: 'plot', 'switch': 'switch',
+                   chooser: 'chooser', inputBox: 'input', textBox: 'note', output: 'output' };
+  function ponAtributo(attrs, nombre, valor) {
+    var re = new RegExp('(\\s' + nombre + '=")[^"]*(")');
+    return re.test(attrs) ? attrs.replace(re, '$1' + valor + '$2') : attrs + ' ' + nombre + '="' + valor + '"';
+  }
+  function nlogoxConDisposicion() {
+    if (window.nlwNuevos) { nlwNuevos.rehacer(); }   // los controles creados o editados y el código, al texto
+    var xml = codigo.textContent;
+    var a = xml.indexOf('<widgets>'), b = xml.lastIndexOf('</widgets>');
+    if (a < 0 || b < 0) { throw new Error('no encuentro <widgets> en el modelo'); }
+    a += '<widgets>'.length;
+    // el n-ésimo control de <widgets> es el n-ésimo de widgets() (por id; si se quitó uno, ya no está en ninguno)
+    var porOrden = widgets();
+    var nivel = 0, n = 0;
+    var dentro = xml.slice(a, b).replace(
+      /<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<(\/?)([A-Za-z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g,
+      function (todo, cierre, etiqueta, attrs, sola) {
+        if (!etiqueta) { return todo; }                      // CDATA o comentario
+        if (cierre) { nivel--; return todo; }
+        if (nivel > 0) { if (!sola) { nivel++; } return todo; }   // dentro de un control (pen, choice…)
+        if (!sola) { nivel++; }
+        var w = porOrden[n++];
+        if (!w) { return todo; }
+        if (ETIQUETA[w.type] !== etiqueta) {
+          throw new Error('el control ' + (n - 1) + ' es <' + etiqueta + '> en el modelo y ' + w.type + ' en la página');
+        }
+        attrs = ponAtributo(attrs, 'x', Math.round(w.x));
+        attrs = ponAtributo(attrs, 'y', Math.round(w.y));
+        if (w.type !== 'view') {
+          attrs = ponAtributo(attrs, 'width', Math.round(w.width));
+          attrs = ponAtributo(attrs, 'height', Math.round(w.height));
+        }
+        return '<' + etiqueta + attrs + sola + '>';
+      });
+    if (n !== widgets().length) { throw new Error('el modelo tiene ' + n + ' controles y la página ' + widgets().length); }
+    // los contenedores (contenedores.js) van en la nota @interfaz: se cambia su texto o se añade al final
+    var nota = window.nlwContenedores && nlwContenedores.nota();
+    if (nota) {
+      var texto = nota.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; });
+      var re = /(<note\b[^>]*>)\s*@interfaz[\s\S]*?(<\/note>)/;
+      if (re.test(dentro)) { dentro = dentro.replace(re, function (t, abre, cierra) { return abre + texto + cierra; }); }
+      else {
+        var abajo = Math.max.apply(Math, widgets().map(function (w) { return w.y + w.height; }));
+        var fin = dentro.replace(/\s*$/, '');
+        dentro = fin + '\n    <note x="20" y="' + (Math.round(abajo) + 20) + '" backgroundDark="0" fontSize="9" width="400" ' +
+          'markdown="false" height="40" textColorDark="-1" textColorLight="-8355712" backgroundLight="0">' + texto +
+          '</note>' + dentro.slice(fin.length);
+      }
+    }
+    return xml.slice(0, a) + dentro + xml.slice(b);
+  }
+  function descargarNlogox() {
+    if (window.nlwAbrir && nlwAbrir.activo()) { nlwAbrir.guardarComo(); return; }   // la página para abrir modelos
+    var texto;
+    try { texto = nlogoxConDisposicion(); }
+    catch (e) { alert('No se ha podido exportar la disposición: ' + e.message); return; }
+    var nombre = (codigo.getAttribute('data-filename') || 'modelo.nlogox').replace(/\.nlogo$/i, '.nlogox');
+    var enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(new Blob([texto], { type: 'application/xml;charset=utf-8' }));
+    enlace.download = nombre;
+    document.body.appendChild(enlace); enlace.click(); enlace.remove();
+    setTimeout(function () { URL.revokeObjectURL(enlace.href); }, 1000);
+  }
+  window.nlwEditor = {
+    nlogox: nlogoxConDisposicion, descargar: descargarNlogox,
+    actualizar: function () { if (ractive) { actualizar(); } },
+    guardarPos: function (w) { guardarPos(w); },
+    clave: clave, huella: huellaModelo,
+    // para graficas-mas.js: los ajustes de un control y cambiar uno (va a la nota @interfaz con los demás)
+    ajustes: function (w) { return ajustesDe(w); }, ponerAjuste: function (w, k, v) { ponerAjuste(w, k, v); }, aviso: function (t) { aviso(t); }, AVISO_MODELO: AVISO_MODELO,
+    icono: icono, botonIcono: botonIcono,
+    aplicarAspecto: function () { aplicarAspecto(); }, repintarPanel: function () { pintarPanel(); }, cargarEstilo: cargarEstilo, elegirFichero: elegirFichero,
+    // para temas.js: el estilo de ahora (solo lo que no vale lo de por defecto), ponerlo entero y los valores por defecto
+    estilo: function () { return Object.assign({}, almacen()); }, ponerEstilo: ponerEstilo, POR_DEFECTO: POR_DEFECTO,
+    cambiarEstilo: function (k, v) { cambiar(k, v); },
+    // para nuevos.js
+    elegir: function (w) { elegir(w ? (document.getElementById('nlw-aspecto-' + w.id) || elementoDe(w)) : null); },
+    pintar: function () { pintarPanel(); },
+    renombrarPos: function (viejo, nuevo) {
+      if (!guardado.pos[viejo]) { return; }
+      if (nuevo) { guardado.pos[nuevo] = guardado.pos[viejo]; }
+      delete guardado.pos[viejo]; guardar();
+    }
+  };
+
+  function enControl(ev) {
+    if (!editando || !ev.target.closest || ev.target.closest('.nlw-panel, .nlw-boton')) { return null; }
+    var el = ev.target.closest('.netlogo-widget-container > .netlogo-widget');
+    return widgetDe(el) ? el : null;
+  }
+  function parar(ev) { if (enControl(ev)) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); } }
+  ['mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'touchstart', 'keydown', 'focusin', 'wheel']
+    .forEach(function (t) { window.addEventListener(t, parar, { capture: true, passive: false }); });
+
+  window.addEventListener('pointerdown', function (ev) {
+    var el = enControl(ev);
+    if (!el) { return; }
+    ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+    var w = widgetDe(el), r = el.getBoundingClientRect();
+    var redim = w.type !== 'view' && ev.clientX > r.right - ESQUINA && ev.clientY > r.bottom - ESQUINA;
+    arrastre = { w: w, el: el, redim: redim, x0: ev.clientX, y0: ev.clientY,
+                 p: { x: w.x, y: w.y, width: w.width, height: w.height } };
+    elegir(el);
+    mostrarMedida(ev);
+  }, { capture: true });
+  window.addEventListener('pointermove', function (ev) {
+    if (!editando) { return; }
+    if (!arrastre) {      // el cursor: mover o redimensionar
+      var el = enControl(ev);
+      if (el) {
+        var r = el.getBoundingClientRect(), w = widgetDe(el);
+        el.style.cursor = (w.type !== 'view' && ev.clientX > r.right - ESQUINA && ev.clientY > r.bottom - ESQUINA) ? 'nwse-resize' : 'move';
+      }
+      return;
+    }
+    var dx = ev.clientX - arrastre.x0, dy = ev.clientY - arrastre.y0, p = arrastre.p, w = arrastre.w;
+    if (arrastre.redim) {
+      w.width = Math.max(40, redondea(p.width + dx)); w.height = Math.max(30, redondea(p.height + dy));
+    } else {
+      w.x = Math.max(0, redondea(p.x + dx)); w.y = Math.max(0, redondea(p.y + dy));
+    }
+    actualizar();
+    if (arrastre.redim) { reajustarGrafica(arrastre.el); }
+    mostrarMedida(ev);
+  }, { capture: true });
+  window.addEventListener('pointerup', function (ev) {
+    if (!arrastre) { return; }
+    var w = arrastre.w;
+    guardado.pos[clave(w)] = { x: w.x, y: w.y, width: w.width, height: w.height };
+    guardar();
+    reajustarGrafica(arrastre.el);
+    arrastre = null;
+    if (window.nlwContenedores) { nlwContenedores.soltado(w, ev); }   // ¿a una pestaña?
+    medida.style.display = 'none';
+  }, { capture: true });
+  // flechas: mover el control elegido (Mayúsculas: de 10 en 10)
+  window.addEventListener('keydown', function (ev) {
+    if (!editando || !elegido || ev.target.closest('.nlw-panel, .nlw-cont, input, select, textarea')) { return; }
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (ev.key === 'Escape') { activarEdicion(false); return; }
+    if (!d) { return; }
+    ev.preventDefault();
+    var w = widgetDe(elegido), n = ev.shiftKey ? REJILLA : 1;
+    w.x = Math.max(0, w.x + d[0] * n); w.y = Math.max(0, w.y + d[1] * n);
+    guardado.pos[clave(w)] = { x: w.x, y: w.y, width: w.width, height: w.height };
+    guardar(); actualizar();
+  }, { capture: true });
+
+  var wElegido = null;   // el control elegido, para la sección «Control elegido» del panel
+  function elegir(el) {
+    if (elegido) { elegido.classList.remove('nlw-elegido'); }
+    elegido = el;
+    if (el) { el.classList.add('nlw-elegido'); }
+    var w = el ? widgetDe(el) : null;
+    if (w !== wElegido) { wElegido = w; if (w) { abrirSeccion('control', true); } pintarPanel(); }
+  }
+  function seccionControl() {
+    var A = window.nlwAspectos, N = window.nlwNuevos;
+    if (!wElegido || !editando) { return ''; }
+    var w = wElegido, ops = A ? A.opciones(w) : [], a = (A && A.de(w)) || {};
+    var nombre = esc(w.display || w.variable || (w.type === 'view' ? 'Mundo' : w.type));
+    var pie = seccionAjustes(w) + (N ? N.botones(w) : '') + '</div>';     // nuevos.js: editar en NetLogo, quitar
+    if (!ops.length) {
+      return '<div class="nlw-sec"><div class="nlw-titulo">Control elegido</div><div class="nlw-ayuda"><b>' + nombre + '</b>' +
+        (A && w.type !== 'view' ? ': este tipo de control no tiene otros aspectos (por ahora).' : '') + '</div>' + pie;
+    }
+    var h = '<div class="nlw-sec"><div class="nlw-titulo">Control elegido</div>' +
+      '<div class="nlw-fila"><span>' + nombre + '</span><select data-clave="aspecto-control">' +
+      [['', 'Normal']].concat(ops).map(function (o) {
+        return '<option value="' + o[0] + '"' + ((a.tipo || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></div>';
+    if (a.tipo === 'indicador') {
+      h += '<div class="nlw-fila"><span>Mínimo / máximo</span><span><input type="number" data-clave="ind-min" value="' +
+        (a.min != null ? a.min : '') + '" placeholder="0" class="nlw-num"> <input type="number" data-clave="ind-max" value="' +
+        (a.max != null ? a.max : '') + '" placeholder="auto" class="nlw-num"></span></div>';
+    }
+    return h + '<div class="nlw-ayuda">Otro aspecto: el control de NetLogo sigue en el modelo; solo cambia cómo se ve aquí.</div>' + pie;
+  }
+  // los ajustes propios del control elegido
+  function seccionAjustes(w) {
+    var a = ajustesDe(w), letra = a.letra || 100, mundo = w.type === 'view';
+    var color = function (k, nombre, defecto) {
+      return '<div class="nlw-fila"><span>' + nombre + '</span><span class="nlw-color">' +
+        (a[k] ? '<button class="nlw-quitar-color" data-ctlquitar="' + k + '" title="Como los demás">×</button>' : '') +
+        '<input type="color" data-ctl="' + k + '" value="' + (a[k] || colorDe(defecto)) + '"></span></div>';
+    };
+    return (window.nlwGraficas ? nlwGraficas.seccion(w) : '') + '<div class="nlw-subtitulo">Solo este control</div>' +
+      (mundo ? '' : color('acento', 'Acento', '--pro-acento') + color('fondo', 'Fondo', '--pro-panel') +
+        '<div class="nlw-fila"><span>Tamaño de letra</span><span class="nlw-tam"><input type="range" min="80" max="160" step="10" value="' +
+        letra + '" data-ctl="letra" title="Doble clic: 100 %"><output>' + letra + ' %</output></span></div>' +
+        '<div class="nlw-fila"><span>Marco</span><button class="nlw-int ' + (a.marco === false ? '' : 'si') + '" data-accion="ctl-marco" ' +
+        'title="Fondo, borde y sombra"></button></div>') +
+      (w.type === 'output' && hayMarkdown() ? '<div class="nlw-fila"><span>Markdown</span><button class="nlw-int ' + (a.md ? 'si' : '') +
+        '" data-accion="ctl-md" title="Lo que escribe el modelo (output-print…), interpretado como Markdown: # títulos, **negrita**, listas…"></button></div>' : '') +
+      '<div class="nlw-fila"><span>Visible</span><button class="nlw-int ' + (a.visible === false ? '' : 'si') + '" data-accion="ctl-visible" ' +
+      'title="Oculto: no se ve fuera del modo edición (su sitio queda libre)"></button></div>' +
+      (Object.keys(a).length ? '<button class="nlw-accion" data-accion="ctl-quitar">Quitar los ajustes de este control</button>' : '');
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function activarEdicion(si) {
+    editando = si;
+    document.documentElement.classList.toggle('nlw-editando', si);
+    if (!si) {
+      elegir(null);
+      document.querySelectorAll('.netlogo-widget-container > .netlogo-widget').forEach(function (el) { el.style.cursor = ''; });
+    }
+    pintarPanel();
+  }
+
+  // --- Iconos del panel -------------------------------------------------------
+  // Botones con icono: el nombre va en title (lo que sale al pasar el ratón) y en un texto oculto (nlw-sr: lectores de
+  // pantalla, y para que textContent siga dando el nombre). Los otros scripts los usan con nlwEditor.botonIcono().
+  var ICONOS = {
+    // controles de NetLogo
+    button: '<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M9 12h6"/>',
+    slider: '<path d="M3 12h18"/><circle cx="9" cy="12" r="3" fill="currentColor"/>',
+    switch: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="2.6" fill="currentColor"/>',
+    chooser: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M6.5 12h6M15 10.8l1.6 1.6 1.6-1.6"/>',
+    inputBox: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 9v6M6.5 9h3M6.5 15h3"/>',
+    monitor: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h4"/><path d="M7 14.5h9" stroke-width="2.6"/>',
+    plot: '<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-6"/>',
+    output: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+    textBox: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h6"/>',
+    // contenedores
+    pestanas: '<path d="M3 9h18v11H3z"/><path d="M3 9V5h7v4M10 9V6h6v3"/>',
+    desplegable: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M14.5 6.2l1.5 1.6 1.5-1.6"/>',
+    columnas: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
+    'barra-h': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18"/><path d="M6 6.8h.01M9 6.8h.01M12 6.8h.01" stroke-width="2.6"/>',
+    'barra-v': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.5 4v16"/><path d="M6.2 8h.01M6.2 11h.01M6.2 14h.01" stroke-width="2.6"/>',
+    // acciones
+    restablecer: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>',
+    descargar: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+    cargar: '<path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/>',
+    editar: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+    quitar: '<path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+    // secciones
+    disposicion: '<path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/>',
+    temas: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.6-9-7.6z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="14.5" cy="7" r="1.2"/>',
+    publicar: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+    contenedores: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/>',
+    control: '<path d="M5 3l14 7-6 2-2 6z"/>',
+    nuevos: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>',
+    cabecera: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="M3 14.5h18M3 18.5h12" stroke-opacity=".45"/>',
+    paneles: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M16.5 8h2M16.5 11h2"/>',
+    aspecto: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.3-1.7-.4-1.1.3-2.3 1.5-2.3H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.7 5.5 3.7 9s-1.2 6.5-3.7 9M12 3C9.5 5.5 8.3 8.5 8.3 12s1.2 6.5 3.7 9"/>',
+    flecha: '<path d="M9 6l6 6-6 6"/>'
+  };
+  function icono(k, t) {
+    return '<svg viewBox="0 0 24 24" width="' + (t || 18) + '" height="' + (t || 18) + '" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[k] || '') + '</svg>';
+  }
+  // atributos: {accion: 'x', tipo: 'slider'…} → data-accion="x" data-tipo="slider"
+  function botonIcono(k, nombre, datos, clase) {
+    var d = Object.keys(datos || {}).map(function (n) { return ' data-' + n + '="' + esc(datos[n]) + '"'; }).join('');
+    return '<button type="button" class="nlw-icono-b' + (clase ? ' ' + clase : '') + '"' + d + ' data-tip="' + esc(nombre) + '">' +
+      icono(k) + '<span class="nlw-sr">' + esc(nombre) + '</span></button>';
+  }
+  var filaIconos = function (botones) { return '<div class="nlw-iconos">' + botones.join('') + '</div>'; };
+  var comoSeUsa = function (texto) { return '<details class="nlw-como"><summary>Cómo se usa</summary><div class="nlw-ayuda">' + texto + '</div></details>'; };
+
+  // el nombre de un botón con icono (data-tip), enseguida y fuera del panel (que se desplaza y lo cortaría)
+  var tip = null, plazoTip = null;
+  function ponerTip(b) {
+    clearTimeout(plazoTip);
+    if (!b) { if (tip) { tip.style.display = 'none'; } return; }
+    plazoTip = setTimeout(function () {
+      if (!b.isConnected) { return; }
+      if (!tip) { tip = document.createElement('div'); tip.className = 'nlw-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+      tip.textContent = b.dataset.tip; tip.style.display = 'block';
+      var r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      var x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8)), y = r.bottom + 6;
+      if (y + h > window.innerHeight - 8) { y = r.top - h - 6; }
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    }, 200);
+  }
+  document.addEventListener('mouseover', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-tip]');
+    ponerTip(b && b.closest('.nlw-panel') ? b : null);
+  });
+  ['mousedown', 'scroll', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { ponerTip(null); }, true); });
+
+  // --- Secciones plegables ------------------------------------------------------
+  // Cada sección del panel (las de este fichero y las de los otros: <div class="nlw-sec"><div class="nlw-titulo">…)
+  // se convierte, después de pintarlo, en una cabecera con icono y flecha y un cuerpo que se pliega. Cuáles están
+  // abiertas es cosa de quien mira (localStorage nlw-panel), no del modelo.
+  var SECCIONES = {
+    'Disposición': 'disposicion', 'Contenedores': 'contenedores', 'Control elegido': 'control', 'Añadir un control': 'nuevos',
+    'Cabecera': 'cabecera', 'Paneles de NetLogo': 'paneles', 'Aspecto': 'aspecto', 'Mundo': 'mundo', 'Publicar': 'publicar', 'Temas': 'temas'
+  };
+  var ABIERTAS_DE_INICIO = { disposicion: true, control: true };
+  var prefPanel = (function () { try { return JSON.parse(localStorage.getItem('nlw-panel')) || {}; } catch (e) { return {}; } })();
+  prefPanel.abiertas = prefPanel.abiertas || {};
+  var abierta = function (k) { return k in prefPanel.abiertas ? prefPanel.abiertas[k] : !!ABIERTAS_DE_INICIO[k]; };
+  function abrirSeccion(k, si) {
+    prefPanel.abiertas[k] = si;
+    try { localStorage.setItem('nlw-panel', JSON.stringify(prefPanel)); } catch (e) { }
+  }
+  function plegables() {
+    panel.querySelectorAll('.nlw-sec').forEach(function (sec) {
+      var tit = sec.firstElementChild;
+      if (!tit || !tit.classList.contains('nlw-titulo')) { return; }
+      var nombre = tit.textContent.trim(), k = SECCIONES[nombre] || nombre.toLowerCase().replace(/\s+/g, '-');
+      var cuerpo = document.createElement('div');
+      cuerpo.className = 'nlw-sec-cuerpo';
+      while (tit.nextSibling) { cuerpo.appendChild(tit.nextSibling); }
+      var cab = document.createElement('button');
+      cab.type = 'button';
+      cab.className = 'nlw-sec-cab';
+      cab.dataset.sec = k;
+      cab.setAttribute('aria-expanded', String(abierta(k)));
+      cab.innerHTML = '<span class="nlw-sec-ico">' + icono(ICONOS[k] ? k : 'contenedores', 16) + '</span><span class="nlw-sec-nombre">' +
+        esc(nombre) + '</span><span class="nlw-sec-flecha">' + icono('flecha', 14) + '</span>';
+      tit.replaceWith(cab);
+      sec.appendChild(cuerpo);
+      sec.classList.add('nlw-plegable');
+      sec.classList.toggle('nlw-plegada', !abierta(k));
+    });
+  }
+
+  // --- Interfaz del editor ----------------------------------------------------
+  var estilo = document.createElement('style');
+  estilo.textContent = [
+    '.nlw-boton{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;',
+    ' padding:9px 14px;border-radius:999px;border:1px solid var(--pro-borde);background:var(--pro-panel);',
+    ' color:var(--pro-texto);font:600 13px var(--pro-letra);box-shadow:0 4px 14px rgba(16,24,40,.14);cursor:pointer}',
+    '.nlw-boton:hover{background:var(--pro-hover)}',
+    '.nlw-boton svg{width:16px;height:16px}',
+    '.nlw-panel{position:fixed;top:16px;right:16px;z-index:9999;width:292px;max-height:calc(100vh - 32px);overflow:auto;',
+    ' background:var(--pro-panel);color:var(--pro-texto);border:1px solid var(--pro-borde);border-radius:12px;',
+    ' box-shadow:0 12px 32px rgba(16,24,40,.18);font:13px/1.4 var(--pro-letra);display:none}',
+    '.nlw-panel.abierto{display:block}',
+    '.nlw-cab{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;font-weight:600;font-size:14px}',
+    '.nlw-cerrar{border:0;background:none;color:var(--pro-texto-3);font-size:18px;cursor:pointer;line-height:1}',
+    '.nlw-cab-der{display:flex;align-items:center;gap:8px}.nlw-cab-ed{font:500 12px var(--pro-letra);color:var(--pro-texto-2)}',
+    '.nlw-cab .nlw-cerrar{margin-left:6px}',
+    '.nlw-sec{padding:10px 16px 12px;border-top:1px solid var(--pro-borde)}',
+    '.nlw-titulo{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--pro-texto-3);margin-bottom:8px}',
+    // secciones plegables
+    '.nlw-sec.nlw-plegable{padding:0}',
+    '.nlw-sec-cab{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;padding:11px 12px 11px 16px;border:0;',
+    ' background:none;color:var(--pro-texto);font:600 13px var(--pro-letra);text-align:left;cursor:pointer}',
+    '.nlw-sec-cab:hover{background:var(--pro-hover)}',
+    '.nlw-sec-ico{display:flex;color:var(--pro-acento)}.nlw-sec-nombre{flex:1}',
+    '.nlw-sec-flecha{display:flex;color:var(--pro-texto-3);transform:rotate(90deg);transition:transform .15s}',
+    '.nlw-plegada .nlw-sec-flecha{transform:none}',
+    '.nlw-sec-cuerpo{padding:0 16px 12px}.nlw-sec-cuerpo > :first-child{margin-top:2px}',
+    '.nlw-plegada .nlw-sec-cuerpo{display:none}',
+    // botones con icono
+    '.nlw-panel button svg,.nlw-panel button span{pointer-events:none}',
+    '.nlw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
+    '.nlw-iconos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}',
+    '.nlw-icono-b{display:grid;place-items:center;width:42px;height:34px;padding:0;border:1px solid var(--pro-borde-fuerte);border-radius:8px;',
+    ' background:var(--pro-panel);color:var(--pro-texto-2);cursor:pointer}',
+    '.nlw-icono-b:hover{border-color:var(--pro-acento);color:var(--pro-acento)}',
+    '.nlw-icono-b.nlw-principal{background:var(--pro-acento);border-color:var(--pro-acento);color:#fff}',
+    '.nlw-icono-b.nlw-principal:hover{background:var(--pro-acento-hover);color:#fff}',
+    '.nlw-icono-b.nlw-peligro:hover{border-color:var(--pro-activo)}',
+    '.nlw-fila .nlw-iconos{margin:0;gap:4px}.nlw-fila .nlw-icono-b{width:34px;height:28px}',
+    '.nlw-como summary{margin-top:8px;font-size:11.5px;color:var(--pro-texto-3);cursor:pointer;user-select:none}',
+    '.nlw-como summary:hover{color:var(--pro-acento)}.nlw-como .nlw-ayuda{margin-top:6px}',
+    '.nlw-tip{position:fixed;z-index:10001;display:none;max-width:240px;padding:5px 9px;border-radius:6px;background:#111827;color:#fff;',
+    ' font:500 12px/1.35 var(--pro-letra);box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none}',
+    '.nlw-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}',
+    '.nlw-fila > span{color:var(--pro-texto-2)}',
+    '.nlw-ayuda{font-size:11.5px;color:var(--pro-texto-3);margin:4px 0 8px}',
+    // el panel y sus etiquetas, siempre con la letra del sistema: no cambian con la letra ni la familia del modelo
+    '.nlw-panel,.nlw-tip{--pro-letra:' + LETRAS.sistema + '}',
+    '.nlw-sub{margin:2px 0 6px;font-size:11.5px;font-weight:600;color:var(--pro-texto-2)}',
+    '.nlw-seg.nlw-familias{display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;width:100%;box-sizing:border-box;margin-bottom:10px;padding:0;background:none}',
+    '.nlw-familias button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 5px !important;border:1px solid var(--pro-borde) !important;',
+    ' border-radius:8px !important;background:var(--pro-panel) !important;font:500 11px var(--pro-letra) !important;color:var(--pro-texto-2) !important}',
+    '.nlw-familias button:hover{border-color:var(--pro-borde-fuerte) !important}',
+    '.nlw-familias button.si{border-color:var(--pro-acento) !important;box-shadow:0 0 0 2px var(--pro-acento-suave) !important;color:var(--pro-texto) !important}',
+    '.nlw-familias svg,.nlw-familias span{pointer-events:none}',
+    '.nlw-seg{display:inline-flex;background:var(--pro-campo-2);border-radius:7px;padding:2px}',
+    '.nlw-seg button{border:0;background:none;color:var(--pro-texto-2);font:500 12px var(--pro-letra);padding:4px 9px;border-radius:5px;cursor:pointer}',
+    '.nlw-seg button.si{background:var(--pro-panel);color:var(--pro-texto);box-shadow:0 1px 2px rgba(16,24,40,.12)}',
+    '.nlw-muestras{display:flex;gap:6px;align-items:center}',
+    '.nlw-muestras button{width:20px;height:20px;border-radius:50%;border:2px solid var(--pro-panel);cursor:pointer;box-shadow:0 0 0 1px var(--pro-borde-fuerte)}',
+    '.nlw-muestras button.si{box-shadow:0 0 0 2px var(--pro-texto)}',
+    '.nlw-muestras input{width:24px;height:24px;padding:0;border:0;background:none;cursor:pointer}',
+    '.nlw-panel select{font:13px var(--pro-letra);color:var(--pro-texto);background:var(--pro-campo);border:1px solid var(--pro-borde-fuerte);border-radius:6px;padding:3px 6px}',
+    '.nlw-panel input[type=range]{width:120px;accent-color:var(--pro-acento)}',
+    '.nlw-int{position:relative;width:34px;height:20px;border-radius:10px;border:0;background:var(--pro-apagado);cursor:pointer;transition:background .15s}',
+    '.nlw-int::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}',
+    '.nlw-int.si{background:var(--pro-acento)}.nlw-int.si::after{left:16px}',
+    '.nlw-accion{width:100%;margin-top:6px;padding:7px 10px;border-radius:7px;border:1px solid var(--pro-borde-fuerte);background:var(--pro-panel);color:var(--pro-texto);font:600 12.5px var(--pro-letra);cursor:pointer}',
+    '.nlw-accion:hover{background:var(--pro-hover)}',
+    '.nlw-pie{padding:10px 16px 14px;border-top:1px solid var(--pro-borde);font-size:11px;color:var(--pro-texto-3)}',
+    '.nlw-masop{margin-top:6px}',
+    '.nlw-subtitulo{margin:12px 0 2px;font-size:11px;font-weight:600;color:var(--pro-texto-3)}',
+    // la salida con Markdown: como una nota con Markdown (pro.css, sección 5)
+    '.nlw-md{position:absolute;inset:0;overflow:auto;box-sizing:border-box;padding:calc(10px * var(--pro-densidad, 1)) calc(14px * var(--pro-densidad, 1));',
+    ' font-family:var(--pro-letra);font-size:calc(12.5px * var(--pro-escala, 1));line-height:1.5;color:var(--pro-texto-2);white-space:normal}',
+    '.nlw-md > :first-child{margin-top:0}',
+    '.nlw-md:empty::before{content:"SALIDA";font-size:calc(10px * var(--pro-escala, 1));font-weight:600;letter-spacing:.08em;color:var(--pro-texto-3)}',
+    '.nlw-md h1,.nlw-md h2,.nlw-md h3,.nlw-md h4{color:var(--pro-texto);font-weight:600;letter-spacing:-.01em;margin:.5em 0 .35em;line-height:1.25}',
+    '.nlw-md h1{font-size:calc(17px * var(--pro-escala, 1))}.nlw-md h2{font-size:calc(15px * var(--pro-escala, 1))}',
+    '.nlw-md h3{font-size:calc(13.5px * var(--pro-escala, 1))}',
+    '.nlw-md h4{font-size:calc(12.5px * var(--pro-escala, 1));text-transform:uppercase;letter-spacing:.05em;color:var(--pro-texto-3)}',
+    '.nlw-md p{margin:.35em 0}.nlw-md ul,.nlw-md ol{margin:.35em 0;padding-left:1.3em}.nlw-md li{margin:.15em 0}',
+    '.nlw-md li::marker{color:var(--pro-acento);font-weight:600}',
+    '.nlw-md strong{color:var(--pro-texto);font-weight:600}',
+    '.nlw-md a{color:var(--pro-acento);text-decoration:none;border-bottom:1px solid var(--pro-acento-suave)}',
+    '.nlw-md code{font-family:var(--pro-mono);font-size:.92em;background:var(--pro-campo-2);color:var(--pro-texto);padding:1px 5px;border-radius:4px}',
+    '.nlw-md pre{background:var(--pro-campo-2);padding:8px 10px;border-radius:6px;overflow:auto}.nlw-md pre code{background:none;padding:0}',
+    '.nlw-md blockquote{margin:.4em 0;padding:2px 0 2px 10px;border-left:3px solid var(--pro-acento-suave);color:var(--pro-texto-3)}',
+    '.nlw-md hr{border:0;border-top:1px solid var(--pro-borde);margin:.6em 0}',
+    '.nlw-md table{border-collapse:collapse;margin:.4em 0}.nlw-md th,.nlw-md td{border:1px solid var(--pro-borde);padding:2px 8px}',
+    '.nlw-tam{display:flex;align-items:center;gap:6px}',
+    '.nlw-tam input[type=range]{width:92px !important}',
+    '.nlw-tam output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--pro-texto-2);font-size:12px}',
+    '.nlw-masop summary{cursor:pointer;color:var(--pro-acento);font-weight:600;font-size:12px;padding:4px 0;list-style-position:inside}',
+    '.nlw-color{display:flex;align-items:center;gap:6px}',
+    '.nlw-color input{width:34px;height:22px;padding:0;border:1px solid var(--pro-borde-fuerte);border-radius:5px;background:none;cursor:pointer}',
+    '.nlw-quitar-color{border:0;background:none;color:var(--pro-texto-3);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}',
+    '.nlw-quitar-color:hover{color:var(--pro-activo)}',
+    // «Más opciones»: botones, bordes y rótulos
+    '.nlw-botones-relleno .netlogo-button.netlogo-command:not(.netlogo-forever-button):not(.netlogo-disabled){',
+    ' background:var(--pro-acento) !important;color:#fff !important;border-color:transparent !important}',
+    '.nlw-botones-relleno .netlogo-button.netlogo-command:not(.netlogo-forever-button):not(.netlogo-disabled):hover{background:var(--pro-acento-hover) !important}',
+    '.nlw-botones-suave .netlogo-button.netlogo-command:not(.netlogo-disabled):not(.netlogo-active){',
+    ' background:var(--pro-acento-suave) !important;color:color-mix(in srgb, var(--pro-acento) 80%, var(--pro-texto)) !important;',
+    ' border-color:transparent !important;box-shadow:none !important}',
+    '.nlw-botones-suave .netlogo-button.netlogo-command:not(.netlogo-disabled):not(.netlogo-active):hover{',
+    ' background:color-mix(in srgb, var(--pro-acento) 30%, var(--pro-panel)) !important}',
+    '.nlw-sin-bordes .netlogo-slider,.nlw-sin-bordes .netlogo-monitor,.nlw-sin-bordes .netlogo-plot,.nlw-sin-bordes .netlogo-switcher,',
+    '.nlw-sin-bordes .netlogo-chooser,.nlw-sin-bordes .netlogo-input-box,.nlw-sin-bordes .nlw-cont,.nlw-sin-bordes .nlw-cabecera,',
+    '.nlw-sin-bordes .netlogo-output-widget,.nlw-sin-bordes .nlw-aspecto{border-color:transparent !important}',
+    '.nlw-sin-versales .netlogo-label,.nlw-sin-versales .netlogo-speed-slider-layout > .netlogo-label{text-transform:none !important;letter-spacing:0 !important}',
+    // modo edición: rejilla de puntos, controles con contorno y una esquina para redimensionar
+    '.nlw-editando .netlogo-widget-container{background-image:radial-gradient(var(--pro-borde-fuerte) 1px,transparent 1.2px);',
+    ' background-size:10px 10px;outline:1px dashed var(--pro-borde-fuerte);outline-offset:4px;border-radius:4px}',
+    '.nlw-editando body{user-select:none}',
+    '.nlw-editando .netlogo-widget-container > .netlogo-widget[id]{outline:1.5px dashed color-mix(in srgb,var(--pro-acento) 60%,transparent);outline-offset:2px}',
+    '.nlw-editando .netlogo-widget-container > .netlogo-widget[id]:hover,.nlw-editando .nlw-elegido{outline:2px solid var(--pro-acento) !important;outline-offset:2px}',
+    '.nlw-editando .netlogo-widget-container > .netlogo-widget[id]:not(.netlogo-view-container)::after{content:"";position:absolute;right:2px;bottom:2px;',
+    ' width:8px;height:8px;border-right:2px solid var(--pro-acento);border-bottom:2px solid var(--pro-acento);pointer-events:none;z-index:5}',
+    '.nlw-num{width:62px;font:13px var(--pro-mono);color:var(--pro-texto);background:var(--pro-campo);border:1px solid var(--pro-borde-fuerte);border-radius:6px;padding:2px 6px}',
+    '.nlw-aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10001;max-width:520px;padding:10px 16px;',
+    ' border-radius:8px;background:#111827;color:#f9fafb;font:500 12.5px/1.45 var(--pro-letra);box-shadow:0 8px 24px rgba(16,24,40,.25);',
+    ' transition:opacity .5s}',
+    '.nlw-aviso.fuera{opacity:0}',
+    '.nlw-medida{position:fixed;z-index:10000;padding:3px 7px;border-radius:5px;background:#111827;color:#f9fafb;',
+    ' font:500 11px var(--pro-mono);pointer-events:none;display:none;white-space:nowrap}'
+  ].join('\n');
+  document.head.appendChild(estilo);
+
+  var boton = document.createElement('button');
+  boton.className = 'nlw-boton';
+  boton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Personalizar';
+  var panel = document.createElement('div');
+  panel.className = 'nlw-panel';
+  var medida = document.createElement('div');
+  medida.className = 'nlw-medida';
+  function mostrarMedida(ev) {
+    if (!arrastre) { return; }
+    var w = arrastre.w;
+    medida.textContent = arrastre.redim ? (w.width + ' × ' + w.height) : ('x ' + w.x + '   y ' + w.y);
+    medida.style.left = (ev.clientX + 14) + 'px'; medida.style.top = (ev.clientY + 16) + 'px';
+    medida.style.display = 'block';
+  }
+
+  function seg(clave, opciones, valor) {
+    return '<div class="nlw-seg" data-clave="' + clave + '">' + opciones.map(function (o) {
+      return '<button data-v="' + o[0] + '" class="' + (o[0] === valor ? 'si' : '') + '">' + o[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function pintarPanel() {
+    var a = aspecto();
+    panel.innerHTML =
+      // el modo edición, en la cabecera: siempre a la vista, aunque las secciones estén plegadas
+      '<div class="nlw-cab"><span>Personalizar</span><span class="nlw-cab-der"><span class="nlw-cab-ed">Edición</span>' +
+      '<button class="nlw-int ' + (editando ? 'si' : '') + '" data-accion="editar" ' +
+      'title="Modo edición: mover controles y editar marcos y pestañas. Apágalo para usar los controles sin cerrar el panel"></button>' +
+      '<button class="nlw-cerrar" title="Cerrar">×</button></span></div>' +
+      '<div class="nlw-sec"><div class="nlw-titulo">Disposición</div>' +
+      '<div class="nlw-ayuda">' + (editando
+        ? 'Arrastra un control para moverlo; su esquina inferior derecha cambia el tamaño. Flechas: ajuste fino (Mayús: de 10 en 10).'
+        : 'Apagado: los controles funcionan con normalidad. Enciéndelo para mover controles y editar las pestañas.') + '</div>' +
+      filaIconos([
+        botonIcono('descargar', 'Descargar el modelo con esta disposición (.nlogox)', { accion: 'nlogox' }, 'nlw-principal'),
+        botonIcono('restablecer', 'Restablecer disposición (la del modelo)', { accion: 'disposicion' })
+      ]) + '</div>' +
+      (window.nlwContenedores ? '<div class="nlw-sec"><div class="nlw-titulo">Contenedores</div>' +
+        '<div class="nlw-ayuda">Añadir:</div>' +
+        filaIconos([
+          botonIcono('pestanas', 'Añadir un marco con pestañas', { accion: 'pestanas' }),
+          botonIcono('desplegable', 'Añadir un desplegable', { accion: 'desplegable' }),
+          botonIcono('columnas', 'Añadir columnas', { accion: 'columnas' }),
+          botonIcono('barra-h', 'Añadir una barra de herramientas', { accion: 'barra-h' }),
+          botonIcono('barra-v', 'Añadir una barra lateral', { accion: 'barra-v' })
+        ]) +
+        comoSeUsa('En modo edición: suelta un control dentro de un marco (va a la pestaña abierta) o sobre ' +
+        'el nombre de una pestaña o la cabecera de un desplegable o de una columna. Doble clic en el nombre: cambiarlo; ' +
+        '×: quitarla. Encima del marco: «+ Pestaña» o «+ Columna» y «Quitar marco». El marco se arrastra con sus controles. ' +
+        'Un desplegable plegado se ve abierto mientras editas; al salir, lo de debajo sube. En unas columnas y en las ' +
+        'barras los controles se colocan solos, en el orden en que los sueltes. Una barra fija se queda arriba de la ' +
+        'ventana al bajar por la página; ⇤/⇥ en una barra lateral: hacia qué lado se pliega.') + '</div>' : '') +
+      seccionControl() +
+      (window.nlwNuevos ? nlwNuevos.seccion(editando) : '') +
+      (window.nlwCabecera ? nlwCabecera.seccion() : '') +
+      (window.nlwPaneles ? nlwPaneles.seccion() : '') +
+      (window.nlwAbrir && nlwAbrir.seccion ? nlwAbrir.seccion() : '') +
+      (window.nlwTemas ? nlwTemas.seccion() : '') +
+      '<div class="nlw-sec"><div class="nlw-titulo">Aspecto</div>' +
+      '<div class="nlw-sub">Controles</div><div class="nlw-seg nlw-familias" data-clave="familia">' + FAMILIAS.map(function (f) {
+        return '<button data-v="' + f.k + '" class="' + (a.familia === f.k ? 'si' : '') + '" data-tip="' + esc(f.ayuda) + '">' +
+          '<svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">' + f.svg + '</svg><span>' + f.nombre + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="nlw-fila"><span>Modo</span>' + seg('modo', [['claro', 'Claro'], ['oscuro', 'Oscuro']], a.modo) + '</div>' +
+      '<div class="nlw-fila"><span>Acento</span><div class="nlw-muestras">' + ACENTOS.map(function (c) {
+        return '<button data-acento="' + c + '" style="background:' + c + '" class="' + (c === a.acento ? 'si' : '') + '"></button>';
+      }).join('') + '<input type="color" value="' + a.acento + '" title="Otro color"></div></div>' +
+      '<div class="nlw-fila"><span>Esquinas</span><input type="range" min="0" max="16" step="1" value="' + a.radio + '" data-clave="radio"></div>' +
+      '<div class="nlw-fila"><span>Letra</span><select data-clave="letra">' +
+      [['sistema', 'Sistema'], ['serif', 'Con serifa'], ['mono', 'Monoespaciada']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === a.letra ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></div>' +
+      '<div class="nlw-fila"><span>Tamaño de letra</span><span class="nlw-tam"><input type="range" min="85" max="125" step="5" value="' +
+        a.tamano + '" data-clave="tamano" title="Doble clic: 100 %"><output>' + a.tamano + ' %</output></span></div>' +
+      '<div class="nlw-fila"><span>Densidad</span>' + seg('densidad', [['compacta', 'Compacta'], ['normal', 'Normal'], ['amplia', 'Amplia']], a.densidad) + '</div>' +
+      '<div class="nlw-fila"><span>Sombras</span><button class="nlw-int ' + (a.sombras ? 'si' : '') + '" data-accion="sombras"></button></div>' +
+      '<details class="nlw-masop"' + (masAbierto ? ' open' : '') + '><summary>Más opciones</summary>' +
+      COLORES.map(function (c) {
+        return '<div class="nlw-fila"><span>' + c[1] + '</span><span class="nlw-color">' +
+          (a[c[0]] ? '<button class="nlw-quitar-color" data-quitar="' + c[0] + '" title="Volver al del modo">×</button>' : '') +
+          '<input type="color" data-clave="' + c[0] + '" value="' + (a[c[0]] || colorDe('--pro-' + c[0])) + '"></span></div>';
+      }).join('') +
+      '<div class="nlw-fila"><span>Cabecera</span>' + seg('cabecera', [['panel', 'Panel'], ['acento', 'Acento'], ['oscura', 'Oscura']], a.cabecera) + '</div>' +
+      '<div class="nlw-fila"><span>Botones</span>' + seg('botones', [['contorno', 'Contorno'], ['relleno', 'Relleno'], ['suave', 'Suave']], a.botones) + '</div>' +
+      '<div class="nlw-fila"><span>Gráficas</span>' + seg('graficas', [['lineas', 'Líneas'], ['areas', 'Áreas']], a.graficas) + '</div>' +
+      (window.nlwGraficas && nlwGraficas.seccionPagina ? nlwGraficas.seccionPagina() : '') +
+      '<div class="nlw-fila"><span>Bordes</span><button class="nlw-int ' + (a.bordes ? 'si' : '') + '" data-accion="bordes"></button></div>' +
+      '<div class="nlw-fila"><span>Rótulos en versales</span><button class="nlw-int ' + (a.versales ? 'si' : '') + '" data-accion="versales"></button></div>' +
+      '<div class="nlw-fila"><span>Estilo (.json)</span>' + filaIconos([
+        botonIcono('descargar', 'Descargar el estilo (.json)', { accion: 'estilo-descargar' }),
+        botonIcono('cargar', 'Cargar un estilo…', { accion: 'estilo-cargar' })
+      ]) + '</div>' +
+      '<div class="nlw-ayuda">El estilo lleva también el logotipo de la cabecera: sirve para dar a otro modelo el mismo aspecto.</div>' +
+      '</details></div>' +
+      '<div class="nlw-sec"><div class="nlw-titulo">Mundo</div>' +
+      '<div class="nlw-fila"><span>Paleta</span>' + seg('paleta', [['pro', 'Actual'], ['codice', 'Códice'], ['netlogo', 'NetLogo']], a.paleta) + '</div></div>' +
+      '<div class="nlw-sec"><button class="nlw-accion" data-accion="todo">Restablecer todo</button></div>' +
+      '<div class="nlw-pie">' + (window.nlwContenedores
+        ? 'Se guarda en este navegador, solo para este modelo, y va en el .nlogox al descargarlo.'
+        : 'Se guarda en este navegador, solo para este modelo.') + '</div>';
+    plegables();
+    var mas = panel.querySelector('.nlw-masop');
+    if (mas) { mas.addEventListener('toggle', function () { masAbierto = mas.open; }); }
+  }
+  panel.addEventListener('click', function (ev) {
+    var t = ev.target;
+    var tb = t.closest && t.closest('button');   // un clic en el icono de un botón: el botón
+    if (tb && panel.contains(tb)) { t = tb; }
+    if (t.closest('.nlw-cerrar')) { panel.classList.remove('abierto'); boton.style.display = ''; activarEdicion(false); return; }
+    var sc = t.closest('.nlw-sec-cab');
+    if (sc) {   // plegar o desplegar, sin volver a pintar el panel
+      var sec = sc.parentNode, si = sec.classList.contains('nlw-plegada');
+      sec.classList.toggle('nlw-plegada', !si); sc.setAttribute('aria-expanded', String(si));
+      abrirSeccion(sc.dataset.sec, si);
+      return;
+    }
+    var s = t.closest('.nlw-seg');
+    if (s && t.dataset.v) { cambiar(s.dataset.clave, t.dataset.v); return; }
+    if (t.dataset.acento) { cambiar('acento', t.dataset.acento); return; }
+    var acc = t.dataset.accion;
+    if (t.dataset.quitar) { cambiar(t.dataset.quitar, ''); return; }
+    if (t.dataset.ctlquitar && wElegido) { ponerAjuste(wElegido, t.dataset.ctlquitar, null); pintarPanel(); return; }
+    if (acc && acc.indexOf('ctl-') === 0 && wElegido) {
+      var aj = ajustesDe(wElegido);
+      if (acc === 'ctl-marco') { ponerAjuste(wElegido, 'marco', aj.marco === false); }
+      else if (acc === 'ctl-visible') { ponerAjuste(wElegido, 'visible', aj.visible === false); }
+      else if (acc === 'ctl-md') { ponerAjuste(wElegido, 'md', aj.md ? null : true); }
+      else if (acc === 'ctl-quitar') { delete ajustesAlmacen()[clave(wElegido)]; guardarAspecto(); pintarAjustes(); }
+      pintarPanel();
+      return;
+    }
+    if (acc === 'editar') { activarEdicion(!editando); }
+    else if (acc === 'sombras' || acc === 'bordes' || acc === 'versales') { cambiar(acc, !aspecto()[acc]); }
+    else if (acc === 'estilo-descargar') { descargarEstilo(); }
+    else if (acc === 'estilo-cargar') {
+      elegirFichero('.json,application/json', function (f) { f.text().then(cargarEstilo); });
+    }
+    else if (acc === 'disposicion') { restablecerDisposicion(); }
+    else if (acc === 'pestanas') { if (!editando) { activarEdicion(true); } nlwContenedores.añadir(); }
+    else if (acc === 'desplegable') { if (!editando) { activarEdicion(true); } nlwContenedores.añadir('desplegable'); }
+    else if (acc === 'columnas') { if (!editando) { activarEdicion(true); } nlwContenedores.añadir('columnas'); }
+    else if (acc === 'barra-h' || acc === 'barra-v') { if (!editando) { activarEdicion(true); } nlwContenedores.añadir(acc); }
+    else if (acc === 'nlogox') { descargarNlogox(); }
+    else if (acc && acc.indexOf('nuevo') === 0 && window.nlwNuevos) { nlwNuevos.accion(t.dataset, wElegido); }
+    else if (acc && (acc.indexOf('graf-') === 0 || acc.indexOf('grafp-') === 0) && window.nlwGraficas) { nlwGraficas.accion(t.dataset, wElegido); pintarPanel(); }
+    else if (acc && acc.indexOf('tema-') === 0 && window.nlwTemas) { nlwTemas.accion(t.dataset); pintarPanel(); }
+    else if (acc && acc.indexOf('pub-') === 0 && window.nlwAbrir && nlwAbrir.accion) { nlwAbrir.accion(t.dataset); pintarPanel(); }
+    else if (acc && acc.indexOf('caj-') === 0 && window.nlwPaneles) { nlwPaneles.accion(t.dataset); pintarPanel(); }
+    else if (acc === 'cab-corte' && window.nlwCabecera) { nlwCabecera.corte(t.dataset.corte); pintarPanel(); }
+    else if (acc && acc.indexOf('cab-') === 0 && window.nlwCabecera) { nlwCabecera.accion(acc); pintarPanel(); }
+    else if (acc === 'todo') {
+      var s = almacen(); Object.keys(s).forEach(function (k) { delete s[k]; });
+      guardado.aspecto = {}; guardar(); guardarAspecto(); restablecerDisposicion(); aplicarAspecto();
+    }
+  });
+  panel.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.dataset.ctl && wElegido) {           // los ajustes del control elegido: sin volver a pintar el panel
+      ponerAjuste(wElegido, t.dataset.ctl, t.dataset.ctl === 'letra' ? +t.value : t.value);
+      if (t.dataset.ctl === 'letra') { t.nextElementSibling.textContent = t.value + ' %'; }
+    }
+    else if (t.type === 'color') { poner(t.dataset.clave || 'acento', t.value); aplicarAspecto(true); }
+    else if (t.dataset.clave === 'tamano') {  // igual: sin volver a pintar el panel
+      poner('tamano', +t.value); ponerEscala(+t.value);
+      t.nextElementSibling.textContent = t.value + ' %';
+    }
+    else if (t.dataset.clave === 'radio') {   // sin volver a pintar el panel, para no soltar el deslizador
+      poner('radio', +t.value);
+      document.documentElement.style.setProperty('--pro-radio', t.value + 'px');
+      document.documentElement.style.setProperty('--widget-inner-radius', Math.max(0, t.value - 2) + 'px');
+    }
+  });
+  panel.addEventListener('dblclick', function (ev) {
+    if (ev.target.dataset.clave === 'tamano') { cambiar('tamano', 100); }
+    if (ev.target.dataset.ctl === 'letra' && wElegido) { ponerAjuste(wElegido, 'letra', 100); pintarPanel(); }
+  });
+  panel.addEventListener('change', function (ev) {
+    if (ev.target.type === 'color') { pintarPanel(); }
+    if (ev.target.dataset.clave === 'caj-inicio' && window.nlwPaneles) { nlwPaneles.inicio(ev.target.value); }
+    if (ev.target.dataset.clave === 'letra') { cambiar('letra', ev.target.value); }
+    if ((ev.target.dataset.grafp || (ev.target.dataset.graf && wElegido)) && window.nlwGraficas) { nlwGraficas.cambio(ev.target, wElegido); pintarPanel(); }
+    if (ev.target.dataset.clave === 'aspecto-control' && wElegido) {
+      // el elemento elegido cambia (el nativo se oculta, aparece la capa): se suelta, pero el control sigue elegido
+      var w = wElegido;
+      nlwAspectos.poner(w, ev.target.value);
+      elegir(null); wElegido = w; pintarPanel();
+    }
+    if (/^ind-(min|max)$/.test(ev.target.dataset.clave || '') && wElegido) {
+      var a = Object.assign({}, nlwAspectos.de(wElegido));
+      var k = ev.target.dataset.clave.slice(4), v = ev.target.value.trim();
+      if (v === '') { delete a[k]; } else { a[k] = +v; }
+      nlwAspectos.poner(wElegido, a.tipo, a);
+    }
+  });
+  // abrir el panel pone la página en modo edición; cerrarlo, la deja como estaba
+  boton.addEventListener('click', function () {
+    panel.classList.add('abierto'); boton.style.display = 'none'; activarEdicion(true);
+  });
+
+  // --- Arranque: cuando NetLogo Web haya creado los controles ------------------
+  var intentos = 0;
+  var t = setInterval(function () {
+    var wc = window.session && session.widgetController;
+    if (wc && wc.ractive && document.querySelector('.netlogo-widget-container > .netlogo-widget')) {
+      clearInterval(t);
+      ractive = wc.ractive;
+      // la página publicada (publicado.js) no se personaliza: se aplica lo del modelo, sin el botón ni el panel
+      if (!window.nlwPublicado) { document.body.appendChild(boton); document.body.appendChild(panel); document.body.appendChild(medida); }
+      aplicarDisposicion();
+      aplicarAspecto();
+    } else if (++intentos > 300) { clearInterval(t); }
+  }, 100);
+})();
