@@ -366,6 +366,16 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
   estaba abajo) y vuelve a meter el `div` si NetLogo Web pinta otra vez el control. Aquí las citas `>` SÍ salen
   (el texto no pasa por el escape de las notas).
 - Ejecutar código de NetLogo desde una prueba: `session.run('observer', 'output-print "…"')`.
+- Salida como tabla (ajuste `tabla`, también con `md`): `modoSalida(a)` ('t', 'm', 'tm') decide; `bloques(texto)`
+  parte el texto en `{texto}` y `{cab, filas}` (líneas `|…|`; la primera, títulos; `|---|` y una igual a los títulos
+  se saltan). `anadirFilas()` añade al `tbody` si lo nuevo son solo filas al final de la última tabla, sin ordenar
+  (si no, `pintarSalida()` rehace). Orden en `o.orden {b, col, dir}`. `MAX_FILAS` 1000 a la vista; el CSV
+  (`csvTabla`, con BOM), todas. Clase `nlw-md-t`: sin relleno arriba, para que el título fijo (`sticky`) no deje un
+  hueco. Botón `.nlw-tbar` en el control (al pasar el ratón). Modelo `tabla.nlogox`; prueba `pruebas/tabla.mjs`.
+- Evaluar un reporter desde la página (para una tabla de agentes, aún no hecha):
+  `session.compiler.compileReporter(expr)` → `{success, result}`; `result` es una EXPRESIÓN (`return ( … );`) y va
+  envuelta en `ProcedurePrims.rng.withAux(function () { … })` como los monitores, o `of`/`ask` gastan números al azar
+  del modelo y cambian sus resultados. Ver «Pendiente» del README (tiempos medidos).
 - El rótulo del monitor trae `height: 12px` de la exportación: con más letra se cortaba. `pro.css` le pone
   `height: auto`.
 
@@ -472,7 +482,7 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
 ## El paquete (`herramientas/paquete.mjs`, 04-12-2026)
 
 - `node herramientas/paquete.mjs [versión]` → `dist/NetLogoWeb-Estilos-<v>/` (abrir.html, guia/, ejemplos/ con
-  fuego, fuego-barras, fuego-aspectos y graficas, LEEME.txt con BOM y CRLF) y su `.zip`. `dist/` no va en git.
+  fuego, fuego-barras, fuego-aspectos, graficas y tabla, LEEME.txt con BOM y CRLF) y su `.zip`. `dist/` no va en git.
 - Probarlo descomprimido: `pruebas/abrir.mjs <abrir.html> <carpeta> <ejemplo>` (la carpeta debe existir) y
   `guia-revisar.mjs <carpeta> 1100 1400 <guia.md.html>`.
 - Licencia (decidida con el autor el 04-12-2026): GPL-3.0-or-later (`LICENSE`, texto oficial) y `AVISOS.md` con los

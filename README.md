@@ -19,7 +19,7 @@ en el navegador al abrir la página.
   internos no llevan a nada y qué «sección [Nombre]» no se resolvió, y la captura en trozos para MIRARLA.
 - `dist/` (no va en git): el PAQUETE para quien solo quiere usarlo, de `node herramientas/paquete.mjs [versión]` (por
   defecto v0.1): `dist/NetLogoWeb-Estilos-<v>/` con `abrir.html` (generado de nuevo, sin fuentes, 6,1 MB), la guía
-  (solo las imágenes que usa, 6,4 MB), `ejemplos/` (fuego, fuego-barras, fuego-aspectos y graficas) y `LEEME.txt`; y al
+  (solo las imágenes que usa, 6,4 MB), `ejemplos/` (fuego, fuego-barras, fuego-aspectos, graficas y tabla) y `LEEME.txt`; y al
   lado el `.zip` (7,5 MB, con el `tar` de Windows). Para repartirlo: una «Release» de GitHub con el `.zip`.
 - `modelos/`: los modelos. `rumor.nlogox` es el del capítulo «Conjuntos de agentes» (código del libro y su interfaz:
   deslizador, dos botones, dos monitores y la gráfica); `rumor-solo-grafica.nlogox`, el que se exportó.
@@ -44,6 +44,9 @@ en el navegador al abrir la página.
   desde la página (deslizador `viento` y botón `chispas`, con el formato de NetLogo Web) y una imagen propia en la
   Información. Lo hace `node herramientas/escritorio.mjs [abrir.html] [modelo] [salida] [capturas]` como un usuario
   (abre `fuego.nlogox` en `abrir.html`, usa los diálogos y la barra de la Información, guarda y lo vuelve a abrir).
+  `tabla.nlogox`: ovejas que comen hierba, con la SALIDA COMO TABLA (en su nota `@interfaz`): el selector «vista»
+  elige entre una foto de las 20 ovejas con más energía y un registro por tick (`estilizados/tabla.html`, como
+  `graficas.html`; prueba `herramientas/pruebas/tabla.mjs`).
 - `exportados/`: las exportaciones tal cual salen de NetLogo. NO se tocan.
 - `estilo/`: lo propio.
   - `codice.css`: el aspecto del códice (papel, azul del códice, Palatino, versalitas).
@@ -88,7 +91,11 @@ en el navegador al abrir la página.
     en él, atenuado; su sitio queda libre). Al mundo, solo «Visible». Una SALIDA puede ser, además, «Markdown»: lo
     que escribe el modelo (`output-print`, `output-type`) se ve interpretado (# títulos, **negrita**, *cursiva*,
     listas, `código`, > citas, enlaces), como una nota con `markdown="true"` pero cambiando con la simulación; con
-    `clear-output` se vacía. Un párrafo nuevo necesita una línea en blanco (`output-print ""`). Se guarda en el navegador (localStorage), por modelo; con `contenedores.js`, el
+    `clear-output` se vacía. Un párrafo nuevo necesita una línea en blanco (`output-print ""`). Y «Tabla» (ajuste
+    `tabla`, también junto con «Markdown»): las líneas que empiezan por `|` (`output-print "| a | b |"`) se ven como
+    una tabla (títulos fijos, columnas de números a la derecha); un clic en un título ordena, un botón la descarga en
+    CSV; se ven las últimas 1000 filas. Una foto (con `clear-output` en cada tick) o un registro (sin él: las filas
+    nuevas se añaden sin rehacer la tabla). En NetLogo de escritorio se ve el texto tal cual. Se guarda en el navegador (localStorage), por modelo; con `contenedores.js`, el
     aspecto va además en la nota `@interfaz` (`estilo`), así que viaja con el `.nlogox`. Cada cambio se guarda al momento. Las posiciones van por el NOMBRE estable del control
     (`slider:%-seco`, `button:prepara`…), no por su número; junto a ellas, una huella de la interfaz del modelo
     (etiqueta y coordenadas de cada control y la nota `@interfaz`, no el código): si al abrir la página el modelo
@@ -341,6 +348,7 @@ en el navegador al abrir la página.
 | Agrupar controles en pestañas, desplegables, columnas o barras | `contenedores.js` + la nota `@interfaz` del modelo | los controles no se mueven en el HTML: los de las pestañas inactivas o los desplegables plegados se ocultan con una hoja de estilo por `id`; lo que sube, con `translate`. Las columnas y las barras sí cambian `x`, `y` (y en una columna, `width`) de sus controles. Las barras fijas: `translate` con una variable CSS por barra que cambia al desplazar la página |
 | Otro aspecto para un control (rueda, indicador, icono…) | `aspectos.js` + la nota `@interfaz` | el nativo se oculta; una capa en su sitio lo lee y lo cambia con `session.setGlobal`. Usa las variables `--pro-*` |
 | Cabecera (título, subtítulo, logotipo, velocidad, ticks, fija) | `cabecera.js` + la nota `@interfaz` | una barra propia; el título de NetLogo Web se oculta y su fila de velocidad se sube con CSS (`margin-top` negativo, `pointer-events`); fija con `position: sticky`; el logotipo, como data: URL |
+| Salida como tabla | `editor.js` (ajuste `tabla` de la salida) | las líneas `|…|` del texto de la salida, en una tabla propia que se ordena y se descarga en CSV; un registro añade filas sin rehacerla |
 | Salida con Markdown | `editor.js` (ajuste `md` de la salida) | su `pre` se oculta y encima un `div` lo muestra pasado por `window.markdown.toHTML` + `window.html_sanitize` de NetLogo Web (lo de las notas); se mira cada 200 ms si ha cambiado |
 | Acento, fondo, letra, marco y visibilidad de UN control | `editor.js` («Control elegido») + la nota `@interfaz` (`controles`) | una hoja generada por `id` que vuelve a declarar en el control las variables del tema |
 | Colores de fondo, paneles y texto; estilo de botones, cabecera, bordes, rótulos; líneas o áreas | `editor.js` («Más opciones») + la nota `@interfaz` (`estilo`) | variables `--pro-*` en `<html>` (los matices, con `color-mix`) y clases `nlw-*` en `<html>`; las áreas, con `estiloGraficas.area()` de `graficas.js` |
@@ -396,6 +404,14 @@ dos como `LICENSE.txt` y `AVISOS.txt`.
 - Controles nuevos: NetLogo de escritorio abre un `.nlogox` con controles añadidos desde la página (salen de
   `session.getNlogo()`, con el formato de NetLogo Web 7.0.0-beta0) y funcionan (`fuego-escritorio.nlogox`, comprobado
   por el autor el 05-12-2026). Los diálogos de NetLogo Web están en inglés.
+- TABLA DE AGENTES (idea B, 05-12-2026): una tabla viva sin código en el modelo (agentes y columnas elegidos en el
+  panel). COMPROBADO que se puede: `session.compiler.compileReporter(expr)` da `{success, result}` (con un error, la
+  lista de mensajes, sin diálogo); `result` es una EXPRESIÓN: `new Function('return ( ' + result + ' );')`. Hay que
+  envolverla en `ProcedurePrims.rng.withAux(function () { … })`, como los monitores: `of` recorre los agentes en orden
+  al azar y, sin eso, mirar la tabla cambiaría la serie de números al azar del modelo. Un error al ejecutar es una
+  excepción («No se puede dividir con 0.»). Tiempos: `[ (list who …) ] of turtles` 0,04 ms con 60 tortugas, 1,2 ms con
+  2000 (3,2 ms ordenadas con `sort-on`), 0,4 ms con 1681 patches. Las listas llegan como arrays; un agente, como
+  objeto (habría que pasarlo a texto). En NetLogo de escritorio no se vería nada (ni se rompe nada).
 - Probar los controles en otros tamaños (un monitor estrecho con un número largo, un deslizador vertical).
 - Decidir si un día entra en el libro: como alternativa a las interfaces recreadas en JavaScript de
   `md/libro/animaciones.js`, las exportaciones serían NetLogo de verdad, pero pesan 7,4 MB cada una (unos 6 MB con `--sin-fuentes`).

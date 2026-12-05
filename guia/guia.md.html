@@ -19,7 +19,8 @@ misma página:
 - **Aspecto.** Temas, familias de controles, colores, letra, densidad, modo oscuro y la paleta del mundo. El
   mundo también se puede ocultar o dejar sin dibujar.
 - **Disposición.** Mover y redimensionar controles, y agruparlos en pestañas, desplegables, columnas y barras.
-- **Controles.** Otros aspectos para algunos controles (rueda, indicador, mini-gráfica…) y ajustes de uno solo.
+- **Controles.** Otros aspectos para algunos controles (rueda, indicador, mini-gráfica…) y ajustes de uno solo,
+  como una salida que se ve como tabla.
   También se pueden crear, editar y quitar controles de NetLogo.
 - **Gráficas.** Cruz de lectura, último valor, media móvil, bandas, series acumulada y de diferencias, anotaciones y
   zoom. También vistas de resumen: tarta, indicador, radar, cajas y burbujas.
@@ -307,6 +308,8 @@ Botón | **Icono** | Un icono según su nombre (preparar, paso, para siempre…)
 - **Marco**: quitarlo deja el control sin borde ni fondo.
 - **Visible**: ocultarlo. Sigue en el modelo; solo no se ve.
 - **Markdown**: solo en una salida (`output`). Lo que el modelo escribe se interpreta como Markdown.
+- **Tabla**: solo en una salida. Las líneas que empiezan por `|` se ven como una tabla que se ordena y se descarga
+  (ver la sección [La salida como tabla]).
 
 ![El monitor «% quemada» con su propio acento y fondo, y el botón «propaga» con otro acento. «Quitar los ajustes de este control» los borra](img/p-ajustes-panel.png width="100%")
 
@@ -615,6 +618,49 @@ Clave | Valores
 
 Las notas de la interfaz con «Markdown» activado (en su diálogo) entienden lo mismo que la Información, salvo las
 citas `>`.
+
+## La salida como tabla
+
+Una salida con «Tabla» (en «Solo este control») muestra como una **tabla** las líneas que empiezan por `|`, como
+las de una tabla de Markdown. La primera línea son los títulos de las columnas:
+
+```
+to informa
+  clear-output
+  output-print (word "Tick " ticks ": " count turtles " ovejas. Las 20 con más energía:")
+  output-print "| oveja | energía | edad | x | y |"
+  foreach (sublist (sort-on [ (- energia) ] turtles) 0 (min list 20 count turtles)) [ o ->
+    ask o [ output-print (word "| " who " | " precision energia 1 " | " edad
+                               " | " precision xcor 1 " | " precision ycor 1 " |") ] ]
+end
+```
+
+En la tabla:
+
+- **Ordenar**: un clic en un título ordena de menor a mayor; otro, de mayor a menor; el tercero la deja como venía.
+  Sigue ordenada aunque el modelo la vuelva a escribir.
+- **Descargar**: el botón de la esquina (al pasar el ratón) la descarga en CSV, con todas sus filas.
+- **Números**: una columna de números va alineada a la derecha y se ordena como números.
+- Se ven las **últimas 1000 filas**; si hay más, una nota lo dice, y el CSV las lleva todas.
+
+Hay dos maneras de usarla, según se borre o no la salida:
+
+Una foto
+:   Con `clear-output` en cada tick, la tabla es el estado de ahora: por ejemplo, los agentes con sus variables.
+
+Un registro
+:   Sin `clear-output`, cada tick añade filas: los títulos se escriben una vez, al empezar, y luego una fila por tick.
+    Con el CSV, los datos de toda la simulación se pueden analizar fuera.
+
+![El modelo «tabla»: a la izquierda, una foto de las ovejas ordenada por edad; a la derecha, un registro por tick](img/j-tabla.png width="100%")
+
+Las demás líneas salen como texto, encima o debajo de la tabla, y si la salida también lleva «Markdown», como
+Markdown. Una línea `|---|---|` se salta, y una igual a los títulos también (así, un registro que los repite no los
+mete como filas). Una línea en blanco, o de texto, empieza otra tabla.
+
+!!! Tip: En NetLogo de escritorio se ve el mismo texto
+    El modelo solo usa `output-print`: en NetLogo de escritorio, la salida muestra las mismas líneas, con las
+    columnas separadas por barras. El modelo `tabla.nlogox` lo usa de las dos maneras (el selector «vista»).
 
 ## Qué Markdown entiende la Información
 

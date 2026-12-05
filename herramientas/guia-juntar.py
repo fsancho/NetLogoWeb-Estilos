@@ -6,8 +6,10 @@ from PIL import Image
 I, C = 'guia/img/', 'capturas/'
 
 
-def junta(fs, salida, cols=None, alto=700, hueco=24):
+def junta(fs, salida, cols=None, alto=700, hueco=24, corte=None):
     ims = [Image.open(f).convert('RGB') for f in fs]
+    if corte:   # (izquierda, arriba, derecha, abajo), el mismo para todas
+        ims = [im.crop(corte) for im in ims]
     ims = [im.resize((round(im.width * alto / im.height), alto), Image.LANCZOS) for im in ims]
     cols = cols or len(ims)
     filas = [ims[i:i + cols] for i in range(0, len(ims), cols)]
@@ -32,3 +34,5 @@ junta([C + 'paneles-codigo.png', C + 'paneles-fijado.png'], I + 'j-paneles.png')
 junta([C + 'tema-pizarra.png', C + 'tema-codice.png', C + 'tema-alto-contraste.png'], I + 'j-temas.png')
 junta([C + 'familia-plano.png', C + 'familia-tactil.png', C + 'familia-clasico.png', C + 'familia-consola.png'],
       I + 'j-familias.png', cols=2)
+# la salida como tabla: capturas de herramientas/pruebas/tabla.mjs (copiadas a capturas/), sin el margen vacío
+junta([C + 'tabla-foto.png', C + 'tabla-registro.png'], I + 'j-tabla.png', corte=(20, 10, 925, 745))

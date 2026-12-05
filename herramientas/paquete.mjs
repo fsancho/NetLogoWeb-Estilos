@@ -13,7 +13,7 @@ process.chdir(RAIZ);
 const version = process.argv[2] || 'v0.1';
 const nombre = 'NetLogoWeb-Estilos-' + version;
 const DIST = join(RAIZ, 'dist'), DEST = join(DIST, nombre), ZIP = join(DIST, nombre + '.zip');
-const EJEMPLOS = ['fuego', 'fuego-barras', 'fuego-aspectos', 'graficas'];
+const EJEMPLOS = ['fuego', 'fuego-barras', 'fuego-aspectos', 'graficas', 'tabla'];
 
 rmSync(DEST, { recursive: true, force: true }); rmSync(ZIP, { force: true });
 mkdirSync(join(DEST, 'guia', 'img'), { recursive: true }); mkdirSync(join(DEST, 'ejemplos'), { recursive: true });
@@ -65,11 +65,12 @@ abrir.html     La página para abrir, personalizar, guardar y publicar modelos.
 guia/          La guía de uso, con ejemplos e imágenes.
 LICENSE.txt    La licencia: GPL 3.0 o posterior.
 AVISOS.txt     Los componentes de terceros que lleva dentro y sus licencias.
-ejemplos/      Cuatro modelos:
+ejemplos/      Cinco modelos:
                  fuego.nlogox           el modelo del fuego, sin personalizar;
                  fuego-barras.nlogox    con barra de herramientas y barra lateral fijas;
                  fuego-aspectos.nlogox  con pestañas y controles con otro aspecto;
-                 graficas.nlogox        con gráficas enriquecidas y anotaciones.
+                 graficas.nlogox        con gráficas enriquecidas y anotaciones;
+                 tabla.nlogox           con la salida como tabla (se ordena y se descarga).
 
 El modelo no sale de tu ordenador: se abre en la propia página. Lo personalizado se
 guarda dentro del .nlogox (en una nota «@interfaz»), así que NetLogo de escritorio

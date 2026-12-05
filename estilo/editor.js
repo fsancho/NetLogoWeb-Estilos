@@ -269,14 +269,21 @@
         function (x) { return x; });
     } catch (e) { return '<pre>' + esc(texto) + '</pre>'; }
   }
-  var salidasMd = [];   // [{w, div, texto}]
+  var salidasMd = [];   // [{w, div, texto, modo, bl, orden}]
+  // una salida con Markdown (ajuste md) o como tabla (ajuste tabla), o con las dos
+  function modoSalida(a) { return (a.tabla ? 't' : '') + (a.md && hayMarkdown() ? 'm' : ''); }
   function salidasMarkdown() {
-    if (!hayMarkdown() || !window.session || !session.widgetController) { return; }
+    if (!window.session || !session.widgetController) { return; }
     var todos = ajustesAlmacen();
-    salidasMd = widgets().filter(function (w) { return w.type === 'output' && (todos[clave(w)] || {}).md; })
-      .map(function (w) { return salidasMd.find(function (o) { return o.w === w; }) || { w: w, div: null, texto: null }; });
-    document.querySelectorAll('.nlw-md').forEach(function (d) {     // las de salidas que ya no lo llevan
-      if (!salidasMd.some(function (o) { return o.div === d; })) { d.remove(); }
+    salidasMd = widgets().filter(function (w) { return w.type === 'output' && modoSalida(todos[clave(w)] || {}); })
+      .map(function (w) {
+        var o = salidasMd.find(function (x) { return x.w === w; }) || { w: w, div: null, texto: null };
+        var m = modoSalida(todos[clave(w)]);
+        if (o.modo !== m) { o.modo = m; o.texto = null; o.orden = null; }   // otro modo: se vuelve a pintar
+        return o;
+      });
+    document.querySelectorAll('.nlw-md, .nlw-tbar').forEach(function (d) {     // las de salidas que ya no lo llevan
+      if (!salidasMd.some(function (o) { return o.div === d || o.barra === d; })) { d.remove(); }
     });
     revisarMd();
   }
@@ -287,15 +294,159 @@
       if (!o.div || o.div.parentNode !== el) {
         o.div = document.createElement('div');
         o.div.className = 'nlw-md';
+        o.div.addEventListener('click', function (ev) { clicTabla(o, ev); });
         el.appendChild(o.div); o.texto = null;
       }
+      var conTabla = o.modo.indexOf('t') >= 0;
+      o.div.classList.toggle('nlw-md-t', conTabla);
+      if (conTabla && (!o.barra || o.barra.parentNode !== el)) { o.barra = barraTabla(o); el.appendChild(o.barra); }
+      if (!conTabla && o.barra) { o.barra.remove(); o.barra = null; }
       var t = pre.textContent;
       if (t === o.texto) { return; }
       var abajo = o.div.scrollHeight - o.div.scrollTop - o.div.clientHeight < 8;   // seguía el final: que lo siga
+      if (!(conTabla && anadirFilas(o, t))) { pintarSalida(o, t); }
       o.texto = t;
-      o.div.innerHTML = t.trim() ? aHTML(t) : '';
       if (abajo) { o.div.scrollTop = o.div.scrollHeight; }
     });
+  }
+
+  // --- Salida como tabla -------------------------------------------------------------
+  // Las líneas que empiezan por «|» (output-print "| a | b |", como una tabla de Markdown) se ven como una tabla. La
+  // primera de cada bloque da los títulos; una «|---|---|» se salta, y una igual a los títulos también (un registro
+  // que los repite). Lo demás, como texto (o como Markdown, si la salida también lo lleva). En NetLogo de escritorio
+  // se ve el texto tal cual. Un clic en un título ordena (de menor a mayor, de mayor a menor, como venía). Sin ordenar,
+  // lo que se añade al final (un registro: output-print sin clear-output) va a la tabla sin rehacerla. Se ven las
+  // últimas MAX_FILAS; el CSV lleva todas.
+  var MAX_FILAS = 1000, ES_NUM = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+  function esFila(l) { return /^\s*\|/.test(l); }
+  function esSeparador(l) { return /^\s*\|[\s:|-]*-[\s:|-]*$/.test(l); }
+  function celdas(l) { return l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); }); }
+  function bloques(texto) {   // [{texto}] y [{cab, filas}], en orden
+    var out = [], tx = [], tb = null;
+    var cerrarTexto = function () { if (tx.join('').trim()) { out.push({ texto: tx.join('\n').replace(/^\n+|\n+$/g, '') }); } tx = []; };
+    texto.replace(/\r/g, '').split('\n').forEach(function (l) {
+      if (!esFila(l)) { tb = null; tx.push(l); return; }
+      cerrarTexto();
+      if (!tb) { tb = { cab: celdas(l), filas: [] }; out.push(tb); return; }
+      if (esSeparador(l)) { return; }
+      var c = celdas(l);
+      if (c.join('|') !== tb.cab.join('|')) { tb.filas.push(c); }
+    });
+    cerrarTexto();
+    return out;
+  }
+  function numerica(tb, j) {
+    var hay = false;
+    for (var i = 0; i < tb.filas.length; i++) {
+      var v = tb.filas[i][j];
+      if (v == null || v === '') { continue; }
+      if (!ES_NUM.test(v)) { return false; }
+      hay = true;
+    }
+    return hay;
+  }
+  function filasOrdenadas(o, tb, b) {
+    var f = tb.filas;
+    if (!o.orden || o.orden.b !== b) { return f; }
+    var j = o.orden.col, d = o.orden.dir, num = numerica(tb, j);
+    return f.map(function (x, i) { return [x, i]; }).sort(function (p, q) {
+      var a = p[0][j], c = q[0][j], r;
+      if (a == null || a === '') { r = (c == null || c === '') ? 0 : 1; return r || p[1] - q[1]; }   // vacías, al final
+      if (c == null || c === '') { return -1; }
+      r = num ? (+a) - (+c) : String(a).localeCompare(String(c), 'es', { numeric: true });
+      return (r * d) || p[1] - q[1];
+    }).map(function (p) { return p[0]; });
+  }
+  function filaHTML(c, n) {
+    var h = '<tr>';
+    for (var j = 0; j < n; j++) { var v = c[j] == null ? '' : c[j]; h += '<td' + (ES_NUM.test(v) ? ' class="n"' : '') + '>' + esc(v) + '</td>'; }
+    return h + '</tr>';
+  }
+  function notaFilas(total) {
+    return total > MAX_FILAS ? 'Se ven las últimas ' + MAX_FILAS + ' de ' + total + ' filas; el CSV las lleva todas.' : '';
+  }
+  function tablaHTML(o, tb, b) {
+    var n = tb.cab.length, f = filasOrdenadas(o, tb, b), ver = f.length > MAX_FILAS ? f.slice(f.length - MAX_FILAS) : f;
+    var cab = tb.cab.map(function (t, j) {
+      var o2 = o.orden && o.orden.b === b && o.orden.col === j ? o.orden.dir : 0;
+      return '<th data-b="' + b + '" data-col="' + j + '"' + (numerica(tb, j) ? ' class="n"' : '') + (o2 ? ' aria-sort="' + (o2 > 0 ? 'ascending' : 'descending') + '"' : '') +
+        ' title="Ordenar">' + esc(t) + '<span class="nlw-ord">' + (o2 > 0 ? '▲' : o2 < 0 ? '▼' : '') + '</span></th>';
+    }).join('');
+    return '<table class="nlw-tabla" data-b="' + b + '"><thead><tr>' + cab + '</tr></thead><tbody>' +
+      ver.map(function (c) { return filaHTML(c, n); }).join('') + '</tbody></table>' +
+      '<div class="nlw-tabla-nota">' + notaFilas(f.length) + '</div>';
+  }
+  function pintarSalida(o, t) {
+    var md = o.modo.indexOf('m') >= 0;
+    if (o.modo.indexOf('t') < 0) { o.div.innerHTML = t.trim() ? aHTML(t) : ''; o.bl = null; return; }
+    o.bl = bloques(t);
+    if (o.orden && !(o.bl[o.orden.b] && o.bl[o.orden.b].cab)) { o.orden = null; }
+    o.div.innerHTML = o.bl.map(function (x, b) {
+      return x.cab ? tablaHTML(o, x, b) : (md ? aHTML(x.texto) : '<div class="nlw-tx">' + esc(x.texto) + '</div>');
+    }).join('');
+  }
+  // lo nuevo son solo filas al final de la última tabla, y no está ordenada: se añaden sin rehacer nada
+  function anadirFilas(o, t) {
+    if (!o.bl || o.texto == null || o.texto === '' || o.texto.slice(-1) !== '\n' || t.indexOf(o.texto) !== 0) { return false; }
+    var ult = o.bl[o.bl.length - 1];
+    if (!ult || !ult.cab || (o.orden && o.orden.b === o.bl.length - 1)) { return false; }
+    var nuevas = t.slice(o.texto.length).replace(/\r/g, '').split('\n');
+    if (nuevas[nuevas.length - 1] === '') { nuevas.pop(); }
+    if (!nuevas.every(esFila)) { return false; }
+    var tabla = o.div.querySelector('table.nlw-tabla[data-b="' + (o.bl.length - 1) + '"]');
+    if (!tabla) { return false; }
+    var n = ult.cab.length, cab = ult.cab.join('|'), html = '', antes = ult.filas.length;
+    nuevas.forEach(function (l) {
+      if (esSeparador(l)) { return; }
+      var c = celdas(l);
+      if (c.join('|') === cab) { return; }
+      ult.filas.push(c); html += filaHTML(c, n);
+    });
+    if (!html) { return true; }
+    var cuerpo = tabla.tBodies[0];
+    cuerpo.insertAdjacentHTML('beforeend', html);
+    while (cuerpo.rows.length > MAX_FILAS) { cuerpo.deleteRow(0); }
+    // una columna que era de números y deja de serlo (o al revés): su título, a la izquierda o a la derecha
+    if (antes === 0 || ult.filas.length % 50 === 0) {
+      Array.prototype.forEach.call(tabla.tHead.rows[0].cells, function (th, j) { th.classList.toggle('n', numerica(ult, j)); });
+    }
+    var nota = tabla.nextElementSibling;
+    if (nota && nota.classList.contains('nlw-tabla-nota')) { nota.textContent = notaFilas(ult.filas.length); }
+    return true;
+  }
+  function clicTabla(o, ev) {
+    var th = ev.target.closest && ev.target.closest('th[data-col]');
+    if (!th || !o.bl) { return; }
+    var b = +th.dataset.b, col = +th.dataset.col, d = o.orden && o.orden.b === b && o.orden.col === col ? o.orden.dir : 0;
+    o.orden = d === 0 ? { b: b, col: col, dir: 1 } : d === 1 ? { b: b, col: col, dir: -1 } : null;
+    var arriba = o.div.scrollTop;
+    pintarSalida(o, o.texto || '');
+    o.div.scrollTop = arriba;
+  }
+  // el CSV: todas las filas de todas las tablas de la salida (una línea en blanco entre dos tablas), como venían
+  function csvTabla(o) {
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var tablas = (o.bl || bloques(o.texto || '')).filter(function (x) { return x.cab; });
+    if (!tablas.length) { aviso('La salida no tiene ninguna tabla: escribe líneas que empiecen por «|».'); return; }
+    var texto = tablas.map(function (tb) {
+      return [tb.cab].concat(tb.filas).map(function (f) { return f.map(q).join(','); }).join('\n');
+    }).join('\n\n') + '\n';
+    var nombre = ((document.getElementById('nlogo-code') || {}).dataset || {}).filename || 'modelo';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + texto], { type: 'text/csv;charset=utf-8' }));
+    a.download = nombre.replace(/\.nlogox?$/i, '') + '-tabla.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function barraTabla(o) {
+    var b = document.createElement('div');
+    b.className = 'nlw-tbar';
+    b.innerHTML = '<button type="button" title="Descargar la tabla (CSV)" aria-label="Descargar la tabla (CSV)">' +
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg></button>';
+    b.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+    b.addEventListener('click', function (ev) { ev.stopPropagation(); csvTabla(o); });
+    return b;
   }
   setInterval(function () { if (salidasMd.length) { revisarMd(); } }, INTERVALO_MD);
 
@@ -343,7 +494,7 @@
         reglas.push(s.split(',').map(function (x) { return 'html ' + x; }).join(',') +
           '{background:transparent !important;border-color:transparent !important;box-shadow:none !important}');
       }
-      if (a.md && el && w.type === 'output' && hayMarkdown()) {   // su texto, oculto; encima, el div.nlw-md
+      if (el && w.type === 'output' && modoSalida(a)) {   // su texto, oculto; encima, el div.nlw-md
         reglas.push('#' + CSS.escape(el.id) + ' > .netlogo-output-area{visibility:hidden}');
         reglas.push('html #' + CSS.escape(el.id) + '{background:var(--pro-panel) !important;border-color:var(--pro-borde) !important}');
       }
@@ -698,6 +849,8 @@
         'title="Fondo, borde y sombra"></button></div>') +
       (w.type === 'output' && hayMarkdown() ? '<div class="nlw-fila"><span>Markdown</span><button class="nlw-int ' + (a.md ? 'si' : '') +
         '" data-accion="ctl-md" title="Lo que escribe el modelo (output-print…), interpretado como Markdown: # títulos, **negrita**, listas…"></button></div>' : '') +
+      (w.type === 'output' ? '<div class="nlw-fila"><span>Tabla</span><button class="nlw-int ' + (a.tabla ? 'si' : '') +
+        '" data-accion="ctl-tabla" title="Las líneas que empiezan por | (output-print &quot;| x | y |&quot;) se ven como una tabla: un clic en un título la ordena; se descarga en CSV"></button></div>' : '') +
       '<div class="nlw-fila"><span>Visible</span><button class="nlw-int ' + (a.visible === false ? '' : 'si') + '" data-accion="ctl-visible" ' +
       'title="Oculto: no se ve fuera del modo edición (su sitio queda libre)"></button></div>' +
       (Object.keys(a).length ? '<button class="nlw-accion" data-accion="ctl-quitar">Quitar los ajustes de este control</button>' : '');
@@ -914,6 +1067,29 @@
     '.nlw-md blockquote{margin:.4em 0;padding:2px 0 2px 10px;border-left:3px solid var(--pro-acento-suave);color:var(--pro-texto-3)}',
     '.nlw-md hr{border:0;border-top:1px solid var(--pro-borde);margin:.6em 0}',
     '.nlw-md table{border-collapse:collapse;margin:.4em 0}.nlw-md th,.nlw-md td{border:1px solid var(--pro-borde);padding:2px 8px}',
+    // la salida como tabla
+    '.nlw-md .nlw-tx{white-space:pre-wrap;margin:.2em 0 .5em;color:var(--pro-texto-2)}',
+    '.nlw-md table.nlw-tabla{width:100%;border-collapse:separate;border-spacing:0;margin:.2em 0 .4em;font-variant-numeric:tabular-nums;',
+    ' font-size:calc(12px * var(--pro-escala, 1));line-height:1.35}',
+    '.nlw-md .nlw-tabla th,.nlw-md .nlw-tabla td{border:0;border-bottom:1px solid var(--pro-borde);padding:calc(3px * var(--pro-densidad, 1)) 8px;text-align:left;white-space:nowrap}',
+    '.nlw-md.nlw-md-t{padding-top:0}.nlw-md.nlw-md-t > :first-child{margin-top:calc(8px * var(--pro-densidad, 1))}.nlw-md.nlw-md-t > table:first-child{margin-top:0}',
+    '.nlw-md .nlw-tabla th{position:sticky;top:0;z-index:1;background:var(--pro-panel);color:var(--pro-texto-3);',
+    ' font-weight:600;font-size:calc(10.5px * var(--pro-escala, 1));letter-spacing:.04em;text-transform:uppercase;cursor:pointer;user-select:none;',
+    ' border-bottom:1.5px solid var(--pro-borde-fuerte)}',
+    'html.nlw-sin-versales .nlw-md .nlw-tabla th{text-transform:none;letter-spacing:0}',
+    '.nlw-md .nlw-tabla th:hover{color:var(--pro-texto)}',
+    '.nlw-md .nlw-tabla th[aria-sort]{color:var(--pro-acento)}',
+    '.nlw-md .nlw-tabla .n{text-align:right}',
+    '.nlw-md .nlw-tabla td{color:var(--pro-texto)}',
+    '.nlw-md .nlw-tabla tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--pro-texto) 3%, var(--pro-panel))}',
+    '.nlw-md .nlw-tabla tbody tr:hover td{background:var(--pro-hover)}',
+    '.nlw-ord{display:inline-block;width:1em;margin-left:2px;font-size:.8em}',
+    '.nlw-tabla-nota{font-size:calc(10.5px * var(--pro-escala, 1));color:var(--pro-texto-3)}.nlw-tabla-nota:empty{display:none}',
+    '.nlw-tbar{position:absolute;top:5px;right:5px;z-index:3;opacity:0;transition:opacity .15s}',
+    '.netlogo-output-widget:hover > .nlw-tbar{opacity:1}html.nlw-editando .nlw-tbar{display:none}',
+    '.nlw-tbar button{display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:6px;cursor:pointer;',
+    ' border:1px solid var(--pro-borde);background:var(--pro-panel);color:var(--pro-texto-3);box-shadow:0 1px 2px rgba(16,24,40,.06)}',
+    '.nlw-tbar button:hover{color:var(--pro-acento);border-color:var(--pro-acento)}',
     '.nlw-tam{display:flex;align-items:center;gap:6px}',
     '.nlw-tam input[type=range]{width:92px !important}',
     '.nlw-tam output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--pro-texto-2);font-size:12px}',
@@ -1081,6 +1257,7 @@
       if (acc === 'ctl-marco') { ponerAjuste(wElegido, 'marco', aj.marco === false); }
       else if (acc === 'ctl-visible') { ponerAjuste(wElegido, 'visible', aj.visible === false); }
       else if (acc === 'ctl-md') { ponerAjuste(wElegido, 'md', aj.md ? null : true); }
+      else if (acc === 'ctl-tabla') { ponerAjuste(wElegido, 'tabla', aj.tabla ? null : true); }
       else if (acc === 'ctl-quitar') { delete ajustesAlmacen()[clave(wElegido)]; guardarAspecto(); pintarAjustes(); }
       pintarPanel();
       return;
