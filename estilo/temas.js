@@ -21,7 +21,7 @@
       estilo: { familia: 'tactil', modo: 'oscuro', fondo: '#1d302c', panel: '#26403a', texto: '#eef3ea', acento: '#f2c94c', radio: 12, sombras: false } },
     { nombre: 'Códice', ayuda: 'Como el libro: fondo blanco, Palatino, títulos en Playfair Display, su azul tinta y los colores de NetLogo en el mundo',
       estilo: { familia: 'plano', fondo: '#ffffff', panel: '#ffffff', texto: '#222222', acento: '#1d3a5f', parado: '#c4d5f2', activo: '#23395d', letra: 'codice', radio: 3,
-        sombras: false, paleta: 'netlogo', graficas: 'lineas' } },
+        sombras: false, versales: false, paleta: 'netlogo', graficas: 'lineas' } },
     { nombre: 'Papel', ayuda: 'Papel claro, letra con serifa y azul; mundo con una paleta suave',
       estilo: { familia: 'plano', fondo: '#f6f1e7', panel: '#fffdf8', texto: '#2e2a24', acento: '#1f4e8c', letra: 'serif', radio: 3,
         sombras: false, paleta: 'codice', graficas: 'lineas' } },

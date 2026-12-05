@@ -22,7 +22,7 @@ end]]></code>
     <button x="50" y="130" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="190">propaga</button>
     <monitor x="50" precision="2" y="175" height="60" fontSize="11" width="190" display="% madera seca quemada">(count patches with [pcolor = black]) / (count patches) * 100</monitor>
   </widgets>
-  <info>## Propagación de fuego por un terreno
+  <info>## Propagación de fuego
 
 Del libro *NetLogo. Una herramienta de modelado* (Juan Carlos García Vázquez y Fernando Sancho Caparrini), capítulo «Conjuntos de agentes».
 

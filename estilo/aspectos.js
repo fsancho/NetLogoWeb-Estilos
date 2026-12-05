@@ -111,11 +111,36 @@
           repetir = setTimeout(function rep() { paso(d); repetir = setTimeout(rep, 70); }, 400);   // mantener pulsado
         });
         ['pointerup', 'pointerleave'].forEach(function (t) { c.el.addEventListener(t, function () { clearTimeout(repetir); }); });
+        // un clic en el número: escribirlo
+        var val = c.el.querySelector('.nlw-val');
+        val.title = 'Clic: escribir el valor';
+        val.addEventListener('click', function () {
+          if (editando() || val.querySelector('input')) { return; }
+          var w = c.w, ent = document.createElement('input');
+          ent.type = 'number'; ent.className = 'nlw-pasos-ent';
+          ent.min = w.minimum; ent.max = w.maximum; ent.step = w.stepValue || 1; ent.value = w.currentValue;
+          val.textContent = ''; val.appendChild(ent); ent.focus(); ent.select();
+          var hecho = false;
+          var fin = function (poner) {
+            if (hecho) { return; }
+            hecho = true;
+            var v = parseFloat(String(ent.value).replace(',', '.'));
+            ent.remove();
+            if (poner && isFinite(v)) { ponGlobal(w, ajusta(w, v)); }
+            ASPECTOS.pasos.actualizar(c);
+          };
+          ent.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') { ev.preventDefault(); fin(true); }
+            else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fin(false); }
+          });
+          ent.addEventListener('blur', function () { fin(true); });
+        });
       },
       actualizar: function (c) {
         var w = c.w;
         c.el.querySelector('.nlw-rot').textContent = rotulo(w);
-        c.el.querySelector('.nlw-val').textContent = formato(w.currentValue, decimales(w.stepValue)) + (w.units ? ' ' + w.units : '');
+        var val = c.el.querySelector('.nlw-val');
+        if (!val.querySelector('input')) { val.textContent = formato(w.currentValue, decimales(w.stepValue)) + (w.units ? ' ' + w.units : ''); }
       }
     },
     segmentado: {
@@ -298,7 +323,10 @@
     ' font:600 calc(16px * var(--pro-escala, 1))/1 var(--pro-letra);cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.12)}',
     '.nlw-pasos button:hover{color:var(--pro-acento)}',
     '.nlw-pasos button:active{background:var(--pro-acento-suave)}',
-    '.nlw-pasos .nlw-val{min-width:52px;text-align:center;font-size:calc(15px * var(--pro-escala, 1))}',
+    '.nlw-pasos .nlw-val{min-width:52px;text-align:center;font-size:calc(15px * var(--pro-escala, 1));cursor:text}',
+    '.nlw-pasos-ent{width:52px;box-sizing:border-box;border:1px solid var(--pro-acento);border-radius:4px;background:var(--pro-panel);',
+    ' color:var(--pro-texto);font:inherit;text-align:center;padding:1px 2px;-moz-appearance:textfield}',
+    '.nlw-pasos-ent::-webkit-inner-spin-button,.nlw-pasos-ent::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}',
     // segmentado
     '.nlw-a-segmentado{display:flex;flex-direction:column;justify-content:center;gap:calc(4px * var(--pro-densidad, 1));padding:calc(4px * var(--pro-densidad, 1)) calc(10px * var(--pro-densidad, 1))}',
     '.nlw-seg-ops{display:flex;background:var(--pro-campo-2);border-radius:8px;padding:2px;gap:2px}',

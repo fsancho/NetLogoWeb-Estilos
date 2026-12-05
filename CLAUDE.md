@@ -372,7 +372,8 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
   (si no, `pintarSalida()` rehace). Orden en `o.orden {b, col, dir}`. `MAX_FILAS` 1000 a la vista; el CSV
   (`csvTabla`, con BOM), todas. Clase `nlw-md-t`: sin relleno arriba, para que el título fijo (`sticky`) no deje un
   hueco. Botón `.nlw-tbar` en el control (al pasar el ratón). Modelo `tabla.nlogox`; prueba `pruebas/tabla.mjs`.
-- Tabla de agentes (ajuste `agentes = {de, cols, dec}` de una NOTA o de la salida; manda sobre `tabla`/`md`):
+- Tabla de agentes (ajuste `agentes = {de, cols, dec, orden}` de una NOTA o de la salida; manda sobre `tabla`/`md`;
+  `orden`, sin sitio en el panel: el título de una columna, con `-` delante de mayor a menor, el orden de partida):
   `modoDe(w, a)` da 'a'; `compilarAgentes(o)` compila una vez `map [ nlw-agente -> [ (list (e1) (e2) …) ] of
   nlw-agente ] sort (de)` (sort: filas en orden fijo) y, si falla, dice qué: primero `[ 0 ] of (de)` (¿son agentes?),
   luego cada columna. `pintarAgentes(o)` cada 500 ms si el control se ve (`offsetParent`), solo repinta si cambia
@@ -484,7 +485,12 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
   cargar (también el `netLogoWebWip` de ese fichero), pone `readOnly` al CodeMirror del código y oculta
   `.netlogo-recompilation-button` y `.netlogo-autocomplete-*`. NetLogo Web tiene su propio `isReadOnly` (oculta
   también la consola): no se usa. Incrustada y dentro de un `iframe`: `window.nlwSinFijar = true` (cabecera.js `fija()` y contenedores.js `fija(c)`
-  no fijan nada; pedido por el autor). `parent.postMessage({nlw: 'alto', alto, fichero}, '*')` con el fondo
+  no fijan nada; pedido por el autor). Incrustada (05-12-2026, para el libro): `.netlogo-model` con 6/4 px de relleno
+  y sin `min-width`; la cabecera y la fila de la velocidad, con `min-width` a lo sumo `100vw - 8px` (su
+  `--nlw-cab-min` ensanchaba la página); a ≤ 620 px, la velocidad sin rótulo y de 64 px (la barra trae `min-width:
+  200px` de NetLogo Web: por eso el `width: 120px` de cabecera.js no hacía nada); `.netlogo-widget-container` con
+  `zoom` (≥ 0,5) si no cabe (`ajustarAncho()`); a ≤ 440 px, sin la velocidad; el alto suma la barra horizontal si la hay. `publicar.alAbrir`:
+  órdenes con `session.run('observer', …)` cuando hay `session.run`, `world` y `.netlogo-widget`. `parent.postMessage({nlw: 'alto', alto, fichero}, '*')` con el fondo
   de `.netlogo-model-container`. Prueba: `nlwAbrir.pagina()` da el HTML (`herramientas/pruebas/publicar.mjs`).
 - Probarlo: `nlwAbrir.abrirFichero(new File([texto], 'x.nlogox'))` y esperar a la recarga (CDP propio:
   `herramientas/pruebas/abrir.mjs`; `capturar.mjs` no sigue recargas que haga la página). Descargas con
@@ -572,4 +578,7 @@ Ver «Pendiente» en el README. En resumen:
   Fonts, `#1d3a5f`, «para siempre» parado `#c4d5f2` y en marcha `#23395d` (claves `parado` y `activo` del estilo), paleta NetLogo; el aspecto de antes es ahora el tema «Papel»). Modelo `modelos/libro-fuego.nlogox`
   (`python herramientas/libro-fuego.py`: el del libro, que el autor ya cambió a `if … [ stop ]` con botón «para
   siempre» y sin vuelta en los bordes, con la Información en español), página con
-  `herramientas/publicar.mjs` (ver README). El autor ajusta los detalles del modelo.
+  `herramientas/publicar.mjs` (ver README). Después (05-12-2026), el autor decidió INCRUSTAR todos los modelos del
+  libro (iframe en el sitio de la interfaz viva, cargado al pulsar sobre un cartel; mecanismo `md/incrustados.js` del
+  sistema): `python herramientas/libro.py [nombres] --publicar` hace los ocho (página incrustada y cartel). La sesión
+  del libro los copia; desde aquí solo se leen sus modelos.

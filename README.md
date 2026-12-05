@@ -47,11 +47,13 @@ en el navegador al abrir la página.
   `tabla.nlogox`: ovejas que comen hierba, con la SALIDA COMO TABLA (en su nota `@interfaz`): el selector «vista»
   elige entre una foto de las 20 ovejas con más energía y un registro por tick (`estilizados/tabla.html`, como
   `graficas.html`; prueba `herramientas/pruebas/tabla.mjs`).
-  `libro-fuego.nlogox`: el fuego del libro, para enlazarlo bajo su interfaz viva (opción 1 de
-  `notas/para-el-libro.md`). Es `Temas/Conjuntos_de_Agentes/modelos/fuego.nlogox` del libro (desde el 05-12-2026, con
-  `propaga` en la forma habitual, `if … [ stop ]` y botón «para siempre», y sin dar la vuelta en los bordes) con la
-  Información en español: lo rehace `python herramientas/libro-fuego.py`. Su página: `publicados/libro-fuego.html`
-  (ver `publicar.mjs`).
+  `libro-<n>.nlogox` (fuego, rumor, vida, fuerte; automata, axelrod, mayoria, bml): los modelos del libro que van
+  INCRUSTADOS en él (decidido por el autor el 05-12-2026), copias de los suyos (`Temas/Conjuntos_de_Agentes/modelos/`
+  y `Temas/Proyectos/modelos/`) con la Información en español. Los rehace `python herramientas/libro.py [nombres]
+  [--publicar]`, que tiene en `MODELOS` el título, la orden al abrir, la Información, los componentes (`interfaz`:
+  gráficas de rumor y bml, «pasos» en el autómata, tabla de agentes en fuerte, en una nota añadida a la copia) y, en
+  los de Proyectos, el código oculto. `--publicar`: `publicados/libro-<n>-incrustada.html` y `libro-<n>-cartel.png`
+  (la imagen que el libro muestra antes de cargar el modelo).
 - `publicados/` (no va en git): páginas publicadas con `herramientas/publicar.mjs`.
 - `exportados/`: las exportaciones tal cual salen de NetLogo. NO se tocan.
 - `estilo/`: lo propio.
@@ -328,11 +330,14 @@ en el navegador al abrir la página.
   (`familias.css`, `highcharts-more.js`, `graficas-mas.js`, `temas.js`). Tras cambiar algo de `estilo/`, para todas
   las del editor: `node herramientas/pruebas/todas.mjs --rehacer` (o una a una).
 - `herramientas/publicar.mjs <abrir.html> <modelo.nlogox> <salida.html> [--tema <nombre>] [--titulo …] [--subtitulo …]
-  [--sin-ticks] [--incrustada] [--consola] [--sin-info] [--codigo lectura|oculto] [--nlogox <salida.nlogox>] [--captura <f.png>]`:
+  [--sin-ticks] [--al-abrir <órdenes>] [--cartel <f.png> [--ancho <px>]] [--interfaz '<json>'] [--incrustada] [--consola] [--sin-info] [--codigo lectura|oculto] [--nlogox <salida.nlogox>] [--captura <f.png>]`:
   «Publicar» sin el panel (abre el modelo en `abrir.html`, le pone un tema incluido y la cabecera, y guarda
-  `nlwAbrir.pagina()`). La del libro:
-
-      node herramientas/publicar.mjs estilizados/abrir.html modelos/libro-fuego.nlogox publicados/libro-fuego.html --tema Códice --titulo "Propagación de fuego" --subtitulo "NetLogo. Una herramienta de modelado · Conjuntos de agentes" --sin-ticks
+  `nlwAbrir.pagina()`). `--al-abrir` (`publicar.alAbrir`, sin sitio en el panel): órdenes que la página ejecuta
+  una vez al cargar, sin tocar el modelo. Incrustada, la página se ajusta al ancho del iframe (cabecera, márgenes;
+  los controles y el mundo, con `zoom` si no caben; en un móvil, ≤ 440 px, sin la velocidad). `--cartel`: la página
+  en un iframe de `--ancho` px (846, la columna del libro), capturada a escala 2. `--interfaz`: un JSON que se mezcla,
+  clave a clave, con la configuración de la nota `@interfaz` (`controles`, `aspectos`…). Las del libro, con
+  `python herramientas/libro.py --publicar`.
 - `herramientas/pruebas/`: las PRUEBAS. `node herramientas/pruebas/todas.mjs` las pasa todas (de tres en tres, unos
   minutos; `--lista` da sus nombres, y se pueden pedir solo algunas: `todas.mjs graficas temas`). Marca «MIRAR» las
   que fallan, lanzan excepciones o errores en la consola, o dicen «errores: N». Que no se marque no garantiza que los

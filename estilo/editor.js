@@ -538,6 +538,7 @@
     if (o.agClave === clave && (o.agFn || o.agError || (o.agCols && !o.agBuenas.length))) { return; }
     if (o.agClave && o.agClave !== clave) { o.orden = null; if (foco && foco.o === o) { senalar(null); } }   // otras columnas: el orden de antes no vale
     o.agClave = clave; o.agFn = null; o.agError = null; o.agErrDe = null; o.agCols = cols; o.agBuenas = []; o.agUlt = null; o.agSortFn = null;
+    o.ordenPuesto = false;
     if (!de) { o.agError = o.agErrDe = 'Falta decir qué agentes (por ejemplo, turtles).'; return; }
     if (!cols.length) { o.agError = 'Falta al menos una columna (por ejemplo, who).'; return; }
     var C = session.compiler;
@@ -632,6 +633,15 @@
     o.bl = [{ texto: n === 1 ? '1 agente' : n + ' agentes' }, { cab: cols.map(function (c) { return c.t; }), filas: filas, color: color, agentes: true,
       fmt: cols.map(function (c) { return c.fmt; }) }];
     if (o.orden && o.orden.b !== 1) { o.orden = null; }
+    // el orden de partida (agentes.orden: el título de una columna; con «-» delante, de mayor a menor); un clic en un
+    // título lo cambia como siempre
+    var ordenIni = String((o.ag && o.ag.orden) || '').trim();
+    if (!o.ordenPuesto && ordenIni) {
+      o.ordenPuesto = true;
+      var desc = ordenIni.charAt(0) === '-', tit = desc ? ordenIni.slice(1).trim() : ordenIni;
+      var jo = cols.findIndex(function (c) { return c.t === tit; });
+      if (jo >= 0) { o.orden = { b: 1, col: jo, dir: desc ? -1 : 1 }; }
+    }
     var arriba = o.div.scrollTop;
     o.div.innerHTML = avisosHTML + '<div class="nlw-tx nlw-ag-n">' + esc(o.bl[0].texto) + '</div>' + tablaHTML(o, o.bl[1], 1);
     o.div.scrollTop = arriba;
@@ -1582,7 +1592,8 @@
     '.nlw-sin-bordes .netlogo-slider,.nlw-sin-bordes .netlogo-monitor,.nlw-sin-bordes .netlogo-plot,.nlw-sin-bordes .netlogo-switcher,',
     '.nlw-sin-bordes .netlogo-chooser,.nlw-sin-bordes .netlogo-input-box,.nlw-sin-bordes .nlw-cont,.nlw-sin-bordes .nlw-cabecera,',
     '.nlw-sin-bordes .netlogo-output-widget,.nlw-sin-bordes .nlw-aspecto{border-color:transparent !important}',
-    '.nlw-sin-versales .netlogo-label,.nlw-sin-versales .netlogo-speed-slider-layout > .netlogo-label{text-transform:none !important;letter-spacing:0 !important}',
+    '.nlw-sin-versales .netlogo-label,.nlw-sin-versales .netlogo-speed-slider-layout > .netlogo-label,',
+    '.nlw-sin-versales .nlw-aspecto .nlw-rot{text-transform:none !important;letter-spacing:0 !important}',
     // modo edición: rejilla de puntos, controles con contorno y una esquina para redimensionar
     '.nlw-editando .netlogo-widget-container{background-image:radial-gradient(var(--pro-borde-fuerte) 1px,transparent 1.2px);',
     ' background-size:10px 10px;outline:1px dashed var(--pro-borde-fuerte);outline-offset:4px;border-radius:4px}',

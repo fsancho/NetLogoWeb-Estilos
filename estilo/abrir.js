@@ -415,7 +415,8 @@
 
   // --- Publicar: la página exportada (publicado.js) -------------------------------------------------
   // Las opciones van en la configuración del modelo (cfg.publicar, en la nota @interfaz): al volver a abrirlo, siguen.
-  var PUB_DEFECTO = { codigo: 'lectura', consola: false, info: true, incrustada: false };
+  // alAbrir: órdenes de NetLogo que la página publicada ejecuta al cargar (p. ej., 'prepara-terreno'; sin tocar el modelo)
+  var PUB_DEFECTO = { codigo: 'lectura', consola: false, info: true, incrustada: false, alAbrir: '' };
   function cfgModelo() { return window.nlwContenedores && nlwContenedores.listo && nlwContenedores.listo() ? nlwContenedores.config() : null; }
   function pub() {
     var c = cfgModelo(), p = (c && c.publicar) || {}, r = {};

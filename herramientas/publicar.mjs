@@ -3,14 +3,17 @@
 // Así se rehace la página cuando cambia el modelo (p. ej., las del libro: node herramientas/publicar.mjs
 // estilizados/abrir.html modelos/libro-fuego.nlogox publicados/libro-fuego.html --tema Códice --titulo …).
 // Uso: node herramientas/publicar.mjs <abrir.html> <modelo.nlogox> <salida.html> [--tema <nombre>] [--titulo <t>]
-//        [--subtitulo <t>] [--sin-ticks] [--incrustada] [--consola] [--sin-info] [--codigo lectura|oculto] [--nlogox <salida.nlogox>]
-//        [--captura <f.png>]
+//        [--subtitulo <t>] [--sin-ticks] [--al-abrir <órdenes>] [--incrustada] [--consola] [--sin-info] [--codigo lectura|oculto] [--nlogox <salida.nlogox>]
+//        [--captura <f.png>] [--cartel <f.png> [--ancho <px>]] [--interfaz '<json>']
 // --nlogox guarda además el modelo con su nota @interfaz (lo que lleva la página). --captura abre la página publicada y
-// la captura (así se MIRA antes de darla por buena).
+// la captura (así se MIRA antes de darla por buena). --cartel: la página dentro de un iframe de --ancho px (846 por
+// defecto, la columna del libro) que toma el alto que pide, capturada a escala 2 (la imagen que se ve antes de
+// cargarla; con --al-abrir, ya preparada). --interfaz: un objeto JSON que se mezcla con la configuración de la nota
+// @interfaz, clave a clave (p. ej. {"controles": {"plot:velocidad": {"graf": {"cruz": true}}}, "aspectos": {…}}).
 import { spawn } from 'node:child_process';
-import { writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { writeFileSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { join, resolve, basename } from 'node:path';
+import { join, resolve, basename, dirname } from 'node:path';
 
 const args = process.argv.slice(2);
 const op = {}, pos = [];
@@ -63,8 +66,8 @@ await ir(pagina); await listo();
 await ev(`nlwAbrir.abrirFichero(new File([${JSON.stringify(readFileSync(nlogox, 'utf8'))}], ${JSON.stringify(basename(nlogox))})); 1`);
 await listo();
 
-const ajustes = { tema: op.tema || null, titulo: op.titulo || null, subtitulo: op.subtitulo || null, sinTicks: !!op['sin-ticks'],
-  publicar: { incrustada: !!op.incrustada, consola: !!op.consola, info: !op['sin-info'], codigo: op.codigo || 'lectura' } };
+const ajustes = { interfaz: op.interfaz ? JSON.parse(op.interfaz) : null, tema: op.tema || null, titulo: op.titulo || null, subtitulo: op.subtitulo || null, sinTicks: !!op['sin-ticks'],
+  publicar: { alAbrir: op['al-abrir'] || '', incrustada: !!op.incrustada, consola: !!op.consola, info: !op['sin-info'], codigo: op.codigo || 'lectura' } };
 const r = await ev(`(async () => {
   const a = ${JSON.stringify(ajustes)}, s = ms => new Promise(r => setTimeout(r, ms));
   if (a.tema) {
@@ -73,12 +76,17 @@ const r = await ev(`(async () => {
     nlwEditor.ponerEstilo(t.estilo, t.logo);
   }
   const c = nlwContenedores.config(), cab = Object.assign({}, c.cabecera || {});
+  if (a.interfaz) Object.keys(a.interfaz).forEach(k => {
+    const v = a.interfaz[k];
+    c[k] = v && typeof v === 'object' && !Array.isArray(v) ? Object.assign({}, c[k] || {}, v) : v;
+  });
   if (a.titulo) cab.titulo = a.titulo;
   if (a.subtitulo) cab.subtitulo = a.subtitulo;
   if (a.sinTicks) cab.ticks = false;
   if (Object.keys(cab).length) c.cabecera = cab;
   const p = {};   // solo lo que difiere de lo de siempre (abrir.js: PUB_DEFECTO)
   if (a.publicar.incrustada) p.incrustada = true;
+  if (a.publicar.alAbrir) p.alAbrir = a.publicar.alAbrir;
   if (a.publicar.consola) p.consola = true;
   if (!a.publicar.info) p.info = false;
   if (a.publicar.codigo !== 'lectura') p.codigo = a.publicar.codigo;
@@ -98,5 +106,21 @@ if (op.captura) {
   await ir(salida); await listo();
   const shot = await cmd('Page.captureScreenshot', { format: 'png' });
   writeFileSync(op.captura, Buffer.from(shot.data, 'base64')); console.log('captura: ' + op.captura);
+}
+if (op.cartel) {
+  const ancho = +(op.ancho || 846);
+  const anfitrion = join(dirname(resolve(salida)), '.cartel-' + process.pid + '.html');
+  writeFileSync(anfitrion, `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#fff">
+<iframe src="${basename(salida)}" style="display:block;width:${ancho}px;height:600px;border:0"></iframe>
+<script>window.alto = 0; addEventListener("message", function (e) { if (!e.data || e.data.nlw !== "alto") return;
+var f = document.querySelector("iframe"); f.style.height = e.data.alto + "px"; window.alto = e.data.alto; });</script></body></html>`);
+  await cmd('Emulation.setDeviceMetricsOverride', { width: ancho, height: 1000, deviceScaleFactor: 2, mobile: false });
+  await ir(anfitrion);
+  let alto = 0;
+  for (let i = 0; i < 60; i++) { await espera(500); alto = await ev(`window.alto`); if (alto > 100 && await ev(`!!document.querySelector('iframe').contentDocument.querySelector('.netlogo-widget')`)) break; }
+  await espera(4000); alto = await ev(`window.alto`);
+  const shot = await cmd('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: ancho, height: alto, scale: 1 } });
+  writeFileSync(op.cartel, Buffer.from(shot.data, 'base64')); console.log('cartel: ' + op.cartel + ' (' + ancho + ' × ' + alto + ', a escala 2)');
+  try { unlinkSync(anfitrion); } catch { }
 }
 await cerrar(fallos ? 1 : 0);
