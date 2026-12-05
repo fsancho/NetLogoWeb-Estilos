@@ -350,7 +350,7 @@ en el navegador al abrir la página.
 | Agrupar controles en pestañas, desplegables, columnas o barras | `contenedores.js` + la nota `@interfaz` del modelo | los controles no se mueven en el HTML: los de las pestañas inactivas o los desplegables plegados se ocultan con una hoja de estilo por `id`; lo que sube, con `translate`. Las columnas y las barras sí cambian `x`, `y` (y en una columna, `width`) de sus controles. Las barras fijas: `translate` con una variable CSS por barra que cambia al desplazar la página |
 | Otro aspecto para un control (rueda, indicador, icono…) | `aspectos.js` + la nota `@interfaz` | el nativo se oculta; una capa en su sitio lo lee y lo cambia con `session.setGlobal`. Usa las variables `--pro-*` |
 | Cabecera (título, subtítulo, logotipo, velocidad, ticks, fija) | `cabecera.js` + la nota `@interfaz` | una barra propia; el título de NetLogo Web se oculta y su fila de velocidad se sube con CSS (`margin-top` negativo, `pointer-events`); fija con `position: sticky`; el logotipo, como data: URL |
-| Tabla de agentes | `editor.js` (ajuste `agentes` de una nota o de la salida) | `session.compiler.compileReporter('map [ a -> [ (list …) ] of a ] sort (de)')`, envuelto en `ProcedurePrims.rng.withAux` (como los monitores: no gasta números al azar del modelo), cada 500 ms si se ve; la misma tabla que la salida como tabla. Tiempos: 1,2 ms con 2000 tortugas |
+| Tabla de agentes | `editor.js` (ajuste `agentes` de una nota o de la salida) | `session.compiler.compileReporter('map [ a -> [ (list …) ] of a ] sort (de)')`, envuelto en `ProcedurePrims.rng.withAux` (como los monitores: no gasta números al azar del modelo), cada 500 ms si se ve; la misma tabla que la salida como tabla. Un clic en una fila pone un aro (`div.nlw-foco`) sobre el agente en la vista, colocado en cada fotograma con su posición (no es `watch`). Tiempos: 1,2 ms con 2000 tortugas |
 | Salida como tabla | `editor.js` (ajuste `tabla` de la salida) | las líneas `|…|` del texto de la salida, en una tabla propia que se ordena y se descarga en CSV; un registro añade filas sin rehacerla |
 | Salida con Markdown | `editor.js` (ajuste `md` de la salida) | su `pre` se oculta y encima un `div` lo muestra pasado por `window.markdown.toHTML` + `window.html_sanitize` de NetLogo Web (lo de las notas); se mira cada 200 ms si ha cambiado |
 | Acento, fondo, letra, marco y visibilidad de UN control | `editor.js` («Control elegido») + la nota `@interfaz` (`controles`) | una hoja generada por `id` que vuelve a declarar en el control las variables del tema |
@@ -407,8 +407,9 @@ dos como `LICENSE.txt` y `AVISOS.txt`.
 - Controles nuevos: NetLogo de escritorio abre un `.nlogox` con controles añadidos desde la página (salen de
   `session.getNlogo()`, con el formato de NetLogo Web 7.0.0-beta0) y funcionan (`fuego-escritorio.nlogox`, comprobado
   por el autor el 05-12-2026). Los diálogos de NetLogo Web están en inglés.
-- TABLA DE AGENTES: hecha (05-12-2026). Ideas: elegir columnas de una lista de variables del modelo
-  (`session.compiler.listTurtleVars()`…); ir al agente (resaltarlo en el mundo) al pasar por su fila.
+- TABLA DE AGENTES: hecha (05-12-2026), también señalar en el mundo el agente de una fila. Ideas: elegir columnas
+  de una lista de variables del modelo (`session.compiler.listTurtleVars()`…); lo contrario, un clic en un agente
+  del mundo marca su fila.
 - Probar los controles en otros tamaños (un monitor estrecho con un número largo, un deslizador vertical).
 - Decidir si un día entra en el libro: como alternativa a las interfaces recreadas en JavaScript de
   `md/libro/animaciones.js`, las exportaciones serían NetLogo de verdad, pero pesan 7,4 MB cada una (unos 6 MB con `--sin-fuentes`).

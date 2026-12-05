@@ -380,6 +380,12 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
   directo: se pone `color: transparent` y el `div.nlw-md` dentro. Columna `color`/`pcolor` → muestra (`rgbDe` con
   `colorToRGB`). Prueba: secciones 8 y 9 de `pruebas/tabla.mjs` (la 9: la misma semilla, paso a paso con la tabla
   calculándose, da lo mismo que sin ella). La salida de una prueba no debe llevar `"error":` (todas.mjs lo toma por fallo).
+- Señalar el agente de una fila: la lista lleva delante `self` (`(list self (e1) …)`); el agente va en `fila.ag` (no
+  en los textos ni en el CSV) y `tablaHTML` guarda en `o.agVer` las filas que se ven (`tr[data-r]`). `senalar({o, ag})`
+  / `senalar(null)`; `moverFoco()` (un `requestAnimationFrame` mientras haya foco) coloca `div.nlw-foco` dentro de
+  `.netlogo-view-container` con `xcor/ycor` (tortuga, `getVariable('size')`) o `pxcor/pycor` (parcela,
+  `nlw-foco-p`) y `world.topology`; lo quita si `ag.isDead()`, con Esc o si cambia `agClave`. La huella de la tabla
+  lleva la fila marcada. Prueba: sección 10 de `pruebas/tabla.mjs`.
 - Evaluar un reporter desde la página:
   `session.compiler.compileReporter(expr)` → `{success, result}`; `result` es una EXPRESIÓN (`return ( … );`) y va
   envuelta en `ProcedurePrims.rng.withAux(function () { … })` como los monitores, o `of`/`ask` gastan números al azar

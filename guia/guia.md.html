@@ -691,6 +691,13 @@ La tabla se calcula dos veces por segundo mientras se ve, y sigue al modelo en m
 en un título la ordena y el botón de la esquina la descarga en CSV. Una columna `color` o `pcolor` lleva una muestra
 del color. Si una expresión está mal, la tabla dice cuál y por qué, sin parar el modelo.
 
+Un clic en una fila **señala el agente en el mundo**: un aro sobre la tortuga, o un marco sobre la parcela, que la
+sigue mientras el modelo corre. La fila queda marcada. Se quita con otro clic en la fila, con Esc, cuando el agente
+muere o al cambiar la configuración de la tabla. Solo se mira el agente: no es `watch`, que cambiaría la perspectiva
+del modelo.
+
+![Un clic en la fila de la oveja 3: un aro la señala en el mundo](img/x-tabla-senalar.png width="60%")
+
 !!! Note: Mirar la tabla no cambia el modelo
     Muchas expresiones de NetLogo usan números al azar (`of` recorre los agentes en orden aleatorio). La tabla usa el
     generador aparte que usan los monitores, así que una simulación con la misma semilla da lo mismo con la tabla que

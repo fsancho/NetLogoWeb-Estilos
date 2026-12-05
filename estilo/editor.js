@@ -364,8 +364,8 @@
       return (r * d) || p[1] - q[1];
     }).map(function (p) { return p[0]; });
   }
-  function filaHTML(c, n, color) {
-    var h = '<tr>';
+  function filaHTML(c, n, color, r) {
+    var h = r == null ? '<tr>' : '<tr data-r="' + r + '" class="nlw-ag-fila' + (foco && foco.ag === c.ag ? ' nlw-ag-sel' : '') + '" title="Señalarlo en el mundo">';
     for (var j = 0; j < n; j++) {
       var v = c[j] == null ? '' : c[j], m = color && color[j] && ES_NUM.test(v) ? rgbDe(+v) : null;
       h += '<td' + (ES_NUM.test(v) ? ' class="n"' : '') + '>' + (m ? '<span class="nlw-ag-color" style="background:' + m + '"></span>' : '') + esc(v) + '</td>';
@@ -382,8 +382,9 @@
       return '<th data-b="' + b + '" data-col="' + j + '"' + (numerica(tb, j) ? ' class="n"' : '') + (o2 ? ' aria-sort="' + (o2 > 0 ? 'ascending' : 'descending') + '"' : '') +
         ' title="Ordenar">' + esc(t) + '<span class="nlw-ord">' + (o2 > 0 ? '▲' : o2 < 0 ? '▼' : '') + '</span></th>';
     }).join('');
+    if (tb.agentes) { o.agVer = ver; }   // tabla de agentes: la fila r de la vista es el agente o.agVer[r].ag
     return '<table class="nlw-tabla" data-b="' + b + '"><thead><tr>' + cab + '</tr></thead><tbody>' +
-      ver.map(function (c) { return filaHTML(c, n, tb.color); }).join('') + '</tbody></table>' +
+      ver.map(function (c, r) { return filaHTML(c, n, tb.color, tb.agentes && c.ag ? r : null); }).join('') + '</tbody></table>' +
       '<div class="nlw-tabla-nota">' + notaFilas(f.length) + '</div>';
   }
   function pintarSalida(o, t) {
@@ -425,6 +426,12 @@
     return true;
   }
   function clicTabla(o, ev) {
+    var tr = o.modo === 'a' && ev.target.closest && ev.target.closest('tr[data-r]');
+    if (tr && o.agVer && o.agVer[+tr.dataset.r]) {      // una fila de agentes: señalarlo en el mundo (otra vez: dejarlo)
+      var ag = o.agVer[+tr.dataset.r].ag;
+      senalar(foco && foco.ag === ag ? null : { o: o, ag: ag });
+      return;
+    }
     var th = ev.target.closest && ev.target.closest('th[data-col]');
     if (!th || !o.bl) { return; }
     var b = +th.dataset.b, col = +th.dataset.col, d = o.orden && o.orden.b === b && o.orden.col === col ? o.orden.dir : 0;
@@ -457,12 +464,12 @@
   function compilarAgentes(o) {
     var a = o.ag || {}, cols = columnasDe(a.cols), de = String(a.de || '').trim(), clave = JSON.stringify([de, a.cols]);
     if (o.agClave === clave && (o.agFn || o.agError)) { return; }
-    if (o.agClave && o.agClave !== clave) { o.orden = null; }   // otras columnas: el orden de antes no vale
+    if (o.agClave && o.agClave !== clave) { o.orden = null; if (foco && foco.o === o) { senalar(null); } }   // otras columnas: el orden de antes no vale
     o.agClave = clave; o.agFn = null; o.agError = null; o.agCols = cols; o.agUlt = null;
     if (!de) { o.agError = 'Falta decir qué agentes (por ejemplo, turtles).'; return; }
     if (!cols.length) { o.agError = 'Falta al menos una columna (por ejemplo, who).'; return; }
     var C = session.compiler;
-    var expr = 'map [ nlw-agente -> [ (list ' + cols.map(function (c) { return '(' + c.e + ')'; }).join(' ') + ') ] of nlw-agente ] sort (' + de + ')';
+    var expr = 'map [ nlw-agente -> [ (list self ' + cols.map(function (c) { return '(' + c.e + ')'; }).join(' ') + ') ] of nlw-agente ] sort (' + de + ')';
     var r = C.compileReporter(expr);
     if (!r.success) {           // ¿qué falla?: los agentes o una columna
       var d = C.compileReporter('[ 0 ] of (' + de + ')');    // ¿son agentes?
@@ -507,12 +514,17 @@
       return;
     }
     var cols = o.agCols, color = cols.map(function (c) { return /^p?color$/i.test(c.e.trim()); });
-    var filas = (datos || []).map(function (f) { return f.map(function (v, j) { return color[j] && typeof v === 'number' ? textoDe(v, 1) : textoDe(v, dec); }); });
-    var huella = JSON.stringify(filas) + '|' + dec;
+    // el primero de cada lista es el agente (self): va en fila.ag, fuera de los textos (y del CSV)
+    var filas = (datos || []).map(function (f) {
+      var t = f.slice(1).map(function (v, j) { return color[j] && typeof v === 'number' ? textoDe(v, 1) : textoDe(v, dec); });
+      t.ag = f[0];
+      return t;
+    });
+    var huella = JSON.stringify(filas) + '|' + dec + '|' + (foco && foco.o === o ? filas.findIndex(function (f) { return f.ag === foco.ag; }) : '');
     if (!forzar && huella === o.agUlt) { return; }
     o.agUlt = huella;
     var n = filas.length;
-    o.bl = [{ texto: n === 1 ? '1 agente' : n + ' agentes' }, { cab: cols.map(function (c) { return c.t; }), filas: filas, color: color }];
+    o.bl = [{ texto: n === 1 ? '1 agente' : n + ' agentes' }, { cab: cols.map(function (c) { return c.t; }), filas: filas, color: color, agentes: true }];
     if (o.orden && o.orden.b !== 1) { o.orden = null; }
     var arriba = o.div.scrollTop;
     o.div.innerHTML = '<div class="nlw-tx nlw-ag-n">' + esc(o.bl[0].texto) + '</div>' + tablaHTML(o, o.bl[1], 1);
@@ -525,6 +537,57 @@
     });
   }
   setInterval(function () { if (salidasMd.some(function (o) { return o.modo === 'a'; })) { revisarAgentes(); } }, INTERVALO_AG);
+
+  // --- Señalar en el mundo el agente de una fila ---------------------------------------
+  // Un clic en una fila de una tabla de agentes pone un aro (tortuga) o un marco (parcela) sobre la vista: un div
+  // dentro de .netlogo-view-container que se coloca en cada fotograma con la posición del agente. Solo se LEE el
+  // agente (no es «watch», que cambiaría la perspectiva del modelo). Se quita con otro clic en la fila, con Esc o
+  // cuando el agente muere. Un enlace no tiene posición: su fila se marca, pero no sale aro.
+  var foco = null, focoEl = null, focoRaf = 0;
+  function senalar(f) {
+    var antes = foco;
+    foco = f;
+    if (antes && antes.o.div) { pintarAgentes(antes.o, true); }
+    if (f && f.o.div && (!antes || antes.o !== f.o)) { pintarAgentes(f.o, true); }
+    if (!f) {
+      if (focoEl) { focoEl.remove(); focoEl = null; }
+      cancelAnimationFrame(focoRaf); focoRaf = 0;
+      return;
+    }
+    if (!focoRaf) { focoRaf = requestAnimationFrame(moverFoco); }
+  }
+  function posicionDe(ag) {
+    try {
+      if (typeof ag.xcor === 'number') { return { x: ag.xcor, y: ag.ycor, tam: +ag.getVariable('size') || 1 }; }
+      if (typeof ag.pxcor === 'number') { return { x: ag.pxcor, y: ag.pycor, parcela: true }; }
+    } catch (e) { }
+    return null;
+  }
+  function moverFoco() {
+    focoRaf = 0;
+    if (!foco) { return; }
+    var ag = foco.ag, o = foco.o;
+    if (o.modo !== 'a' || salidasMd.indexOf(o) < 0 || !ag || (ag.isDead && ag.isDead())) { senalar(null); return; }
+    focoRaf = requestAnimationFrame(moverFoco);
+    var vc = document.querySelector('.netlogo-view-container'), cv = vc && vc.querySelector('canvas.netlogo-canvas');
+    var tp = window.world && world.topology, p = posicionDe(ag);
+    if (!vc || !cv || !tp || !p) { if (focoEl) { focoEl.style.display = 'none'; } return; }
+    if (!focoEl || focoEl.parentNode !== vc) {
+      if (focoEl) { focoEl.remove(); }
+      focoEl = document.createElement('div');
+      vc.appendChild(focoEl);
+    }
+    var cr = cv.getBoundingClientRect(), vr = vc.getBoundingClientRect();
+    var pw = cr.width / tp.width, ph = cr.height / tp.height;
+    var lado = p.parcela ? Math.max(12, pw + 6) : Math.max(26, p.tam * pw * 1.7);
+    focoEl.className = 'nlw-foco' + (p.parcela ? ' nlw-foco-p' : '');
+    focoEl.style.cssText = 'display:block;width:' + lado.toFixed(1) + 'px;height:' + (p.parcela ? Math.max(12, ph + 6) : lado).toFixed(1) + 'px;' +
+      'left:' + (cr.left - vr.left - vc.clientLeft + (p.x - tp.minPxcor + 0.5) * pw).toFixed(1) + 'px;' +
+      'top:' + (cr.top - vr.top - vc.clientTop + (tp.maxPycor + 0.5 - p.y) * ph).toFixed(1) + 'px';
+  }
+  window.addEventListener('keydown', function (ev) {
+    if (foco && ev.key === 'Escape' && !/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target || {}).tagName || '')) { senalar(null); }
+  });
   // el CSV: todas las filas de todas las tablas de la salida (una línea en blanco entre dos tablas), como venían
   function csvTabla(o) {
     var q = function (v) { v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -1207,6 +1270,14 @@
     '.nlw-md .nlw-tabla td{color:var(--pro-texto)}',
     '.nlw-md .nlw-tabla tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--pro-texto) 3%, var(--pro-panel))}',
     '.nlw-md .nlw-tabla tbody tr:hover td{background:var(--pro-hover)}',
+    '.nlw-md .nlw-tabla tr.nlw-ag-fila{cursor:pointer}',
+    '.nlw-md .nlw-tabla tbody tr.nlw-ag-sel td{background:color-mix(in srgb, var(--pro-acento) 16%, var(--pro-panel));color:var(--pro-texto)}',
+    '.nlw-md .nlw-tabla tbody tr.nlw-ag-sel td:first-child{box-shadow:inset 3px 0 0 var(--pro-acento)}',
+    '.nlw-foco{position:absolute;pointer-events:none;z-index:5;box-sizing:border-box;border:3px solid var(--pro-acento, #2563eb);border-radius:50%;',
+    'transform:translate(-50%, -50%);box-shadow:0 0 0 2px rgba(255,255,255,.9), 0 0 10px 2px rgba(0,0,0,.45);animation:nlw-foco 1.4s ease-in-out infinite}',
+    '.nlw-foco.nlw-foco-p{border-radius:2px}',
+    '@keyframes nlw-foco{50%{box-shadow:0 0 0 5px rgba(255,255,255,.55), 0 0 16px 4px rgba(0,0,0,.35)}}',
+    'html.nlw-editando .nlw-foco{display:none}',
     '.nlw-ord{display:inline-block;width:1em;margin-left:2px;font-size:.8em}',
     '.nlw-tabla-nota{font-size:calc(10.5px * var(--pro-escala, 1));color:var(--pro-texto-3)}.nlw-tabla-nota:empty{display:none}',
     // la tabla de agentes (y su sección del panel)

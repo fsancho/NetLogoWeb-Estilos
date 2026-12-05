@@ -217,5 +217,53 @@ mira('9 con la tabla (y una columna con random) el modelo da lo mismo que sin el
 g = await ag();
 mira('9 sin el ajuste, la nota vuelve a ser texto', !g.div && !/rgba\(0, 0, 0, 0\)/.test(g.textoNota), g);
 
+// 10. señalar en el mundo el agente de una fila: un aro que lo sigue; se quita con otro clic, con Esc, si muere o si
+// cambia la tabla. Una parcela, con un marco cuadrado.
+const sel = `document.querySelector('#netlogo-textBox-' + ${nota8}.id + ' .nlw-md')`;
+const foco = () => ev(`(() => {
+  const d = ${sel}, f = document.querySelector('.nlw-foco'), s = d && d.querySelectorAll('tr.nlw-ag-sel');
+  const cv = document.querySelector('.netlogo-canvas').getBoundingClientRect(), tp = world.topology;
+  const r = f && f.getBoundingClientRect(), quien = s && s.length === 1 ? s[0].cells[0].textContent : null;
+  let esperado = null;
+  if (quien != null && d.querySelector('th').textContent.startsWith('who')) {
+    const t = world.turtleManager.getTurtle(+quien);
+    if (t) esperado = [cv.left + (t.xcor - tp.minPxcor + 0.5) * cv.width / tp.width, cv.top + (tp.maxPycor + 0.5 - t.ycor) * cv.height / tp.height];
+  }
+  return { aro: !!f, parcela: !!f && f.classList.contains('nlw-foco-p'), filas: s ? s.length : 0, quien,
+    centro: r ? [r.left + r.width / 2, r.top + r.height / 2] : null, esperado, lado: r ? Math.round(r.width) : 0 };
+})()`);
+const cerca = f => f.centro && f.esperado && Math.hypot(f.centro[0] - f.esperado[0], f.centro[1] - f.esperado[1]) < 2.5;
+const fila = i => ev(`${sel}.querySelectorAll('tbody tr')[${i}].click(), 1`);
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'turtles', cols: 'who\\nenergía: energia' }); return 1; })()`);
+await ev(`session.run('observer', 'random-seed 7 prepara repeat 3 [ paso ]'), 1`); await espera(1300);
+await fila(3); await espera(250);
+let f = await foco();
+mira('10 un clic en una fila: se marca y sale un aro sobre esa oveja', f.aro && !f.parcela && f.filas === 1 && f.quien === '3' && cerca(f), f);
+await ev(`session.run('observer', 'repeat 3 [ paso ]'), 1`); await espera(1300);
+f = await foco();
+mira('10 el modelo avanza: el aro la sigue y la fila sigue marcada', f.aro && f.quien === '3' && cerca(f), f);
+await foto('tabla-5-senalar.png');
+await fila(await ev(`[...${sel}.querySelectorAll('tbody tr')].findIndex(r => r.classList.contains('nlw-ag-sel'))`)); await espera(250);
+f = await foco();
+mira('10 otro clic en la misma fila: se quita', !f.aro && f.filas === 0, f);
+await fila(5); await espera(250);
+await ev(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), 1`); await espera(250);
+f = await foco();
+mira('10 Esc lo quita', !f.aro && f.filas === 0, f);
+await fila(5); await espera(250);
+const quien5 = (await foco()).quien;
+await ev(`session.run('observer', 'ask turtle ${quien5} [ die ]'), 1`); await espera(1300);
+f = await foco();
+mira('10 la oveja muere: se quita (oveja ' + quien5 + ')', !f.aro && f.filas === 0, f);
+// una parcela: un marco cuadrado en su sitio
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'patches with [pxcor = 3]', cols: 'pycor\\ncolor: pcolor' }); return 1; })()`); await espera(1200);
+await fila(0); await espera(250);
+const parcela = await ev(`(() => { const f = document.querySelector('.nlw-foco'), r = f && f.getBoundingClientRect(), cv = document.querySelector('.netlogo-canvas').getBoundingClientRect(), tp = world.topology;
+  return r ? { centro: [r.left + r.width / 2, r.top + r.height / 2], esperado: [cv.left + (3 - tp.minPxcor + 0.5) * cv.width / tp.width, cv.top + (tp.maxPycor + 0.5 - 20) * cv.height / tp.height], p: f.classList.contains('nlw-foco-p') } : null; })()`);
+mira('10 una parcela (pycor 20): marco cuadrado en su sitio', parcela && parcela.p && cerca(parcela), parcela);
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'patches with [pxcor = 4]', cols: 'pycor' }); return 1; })()`); await espera(1200);
+f = await foco();
+mira('10 otra configuración: se quita', !f.aro && f.filas === 0, f);
+
 console.log(fallos ? 'MIRAR: ' + fallos + ' fallos' : 'todo bien');
 await fin(fallos ? 1 : 0);
