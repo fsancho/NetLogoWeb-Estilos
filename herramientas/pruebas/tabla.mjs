@@ -176,7 +176,7 @@ mira('8 patches con su color: 41 filas y 41 muestras, sin el orden de antes (sor
 // errores: un nombre que no existe (dice qué columna) y unos agentes que no son agentes
 await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'turtles', cols: 'who\\nmal: energiaa' }); return 1; })()`); await espera(1200);
 g = await ag();
-mira('8 error de una columna, dicho', /Columna «mal»/.test(g.aviso || '') && /ENERGIAA/i.test(g.aviso || ''), g.aviso);
+mira('8 error de una columna, dicho (con su línea), y la tabla sigue con las demás', /Columna «mal» \(línea 2\)/.test(g.aviso || '') && /ENERGIAA/i.test(g.aviso || '') && JSON.stringify(g.cab) === '["who"]' && g.filas > 0, g);
 await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'count turtles', cols: 'who' }); return 1; })()`); await espera(1200);
 g = await ag();
 mira('8 «agentes» que no lo son: lo dice, sin diálogo', /^Agentes:/.test(g.aviso || '') && !(await ev(`!!document.querySelector('.alert-dialog') && getComputedStyle(document.querySelector('.alert-dialog')).display !== 'none'`)), g.aviso);
@@ -264,6 +264,101 @@ mira('10 una parcela (pycor 20): marco cuadrado en su sitio', parcela && parcela
 await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'patches with [pxcor = 4]', cols: 'pycor' }); return 1; })()`); await espera(1200);
 f = await foco();
 mira('10 otra configuración: se quita', !f.aro && f.filas === 0, f);
+
+// 11. el panel de las columnas: las variables de esos agentes, para añadirlas o quitarlas con un clic, y los errores
+// en su línea (al escribir, sin volver a pintar el panel)
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'turtles', cols: 'oveja: who\\nenergia', dec: 1 }); return 1; })()`);
+await ev(`session.run('observer', 'random-seed 3 prepara'), 1`); await espera(900);
+await ev(`(async () => {
+  const s = ms => new Promise(r => setTimeout(r, ms));
+  document.querySelector('.nlw-boton').click(); await s(300);
+  nlwEditor.elegir(${nota8}); await s(300);
+  const sec = [...document.querySelectorAll('.nlw-sec-cab')].find(b => /Control elegido/.test(b.textContent));
+  if (sec && sec.getAttribute('aria-expanded') === 'false') { sec.click(); await s(200); }
+  return 1;
+})()`);
+const pan = () => ev(`(() => {
+  const c = document.querySelector('.nlw-ag'), ta = c.querySelector('textarea[data-ag=cols]'), d = ${sel};
+  const t = d && d.querySelector('table.nlw-tabla'), av = d && d.querySelector('.nlw-ag-avisos');
+  return { cols: ta.value, grupos: [...c.querySelectorAll('.nlw-ag-grupo')].map(g => g.querySelector('.nlw-ag-gt').textContent + ': ' +
+      [...g.querySelectorAll('.nlw-ag-var:not(.nlw-ag-todas)')].map(b => b.textContent + (b.classList.contains('si') ? '*' : '')).join(' ')),
+    malas: [...c.querySelectorAll('.nlw-ag-fondo .mal')].map(x => x.textContent), errCols: c.querySelector('.nlw-ag-mal-cols').textContent,
+    errDe: c.querySelector('.nlw-ag-mal-de').textContent, deMal: c.querySelector('input[data-ag=de]').classList.contains('nlw-campo-mal'),
+    cab: t ? [...t.tHead.rows[0].cells].map(x => x.textContent.replace(/[▲▼]/g, '')) : null,
+    celdas: t ? [...t.tBodies[0].rows].slice(0, 3).map(r => [...r.cells].map(x => x.textContent).join(' ')) : null,
+    avisos: av ? av.textContent : '', foco: document.activeElement === ta };
+})()`);
+const chip = v => ev(`[...document.querySelectorAll('.nlw-ag .nlw-ag-var')].find(b => b.textContent === ${JSON.stringify(v)}).click(), 1`);
+const escribir = (k, v) => ev(`(() => { const x = document.querySelector('.nlw-ag [data-ag=${k}]'); x.focus(); x.value = ${JSON.stringify(v)}; x.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+let p = await pan();
+mira('11 variables de las ovejas: propias, de NetLogo y de su parcela (las que ya son columna, marcadas)',
+  /^Propias: energia\* edad$/.test(p.grupos[0] || '') && /^De NetLogo: who\* color heading xcor ycor/.test(p.grupos[1] || '') && /^De su parcela: pxcor pycor pcolor plabel$/.test(p.grupos[2] || ''), p.grupos);
+await chip('edad'); await espera(500);
+p = await pan();
+mira('11 un clic en «edad»: se añade la línea y la columna', p.cols === 'oveja: who\nenergia\nedad' && JSON.stringify(p.cab) === '["oveja","energia","edad"]', p.cols + ' · ' + p.cab);
+await chip('energia'); await espera(500);
+p = await pan();
+mira('11 otro clic en «energia» (ya era columna): se quita', p.cols === 'oveja: who\nedad' && JSON.stringify(p.cab) === '["oveja","edad"]' && /energia(?!\*)/.test(p.grupos[0]), p.cols + ' · ' + p.grupos[0]);
+await ev(`document.querySelector('.nlw-ag .nlw-ag-todas').click(), 1`); await espera(500);
+p = await pan();
+mira('11 «todas» las propias: añade las que faltan', p.cols === 'oveja: who\nedad\nenergia', p.cols);
+// una columna mala, escrita: su línea en rojo, el error con su línea, y la tabla sigue con las otras
+await escribir('cols', 'oveja: who\nedad\nmal: energiaa\nenergia');
+await espera(150);
+const antes = await pan();
+await espera(700);
+p = await pan();
+mira('11 al escribir no se aplica al momento (se espera a que deje de escribir)', JSON.stringify(antes.cab) === '["oveja","edad","energia"]', antes.cab);
+mira('11 una columna que no compila: su línea, marcada; el error, con su línea; el foco sigue en el texto', JSON.stringify(p.malas) === '["mal: energiaa"]' && /^Línea 3 · Nothing named ENERGIAA/.test(p.errCols) && p.foco, p);
+mira('11 la tabla sigue con las demás y avisa de la mala', JSON.stringify(p.cab) === '["oveja","edad","energia"]' && /Columna «mal» \(línea 3\)/.test(p.avisos), p.cab + ' · ' + p.avisos);
+await foto('tabla-6-columnas.png');
+// una que falla al calcularse (división por cero): «—» en su columna y el aviso
+await escribir('cols', 'oveja: who\ncero: 1 / (edad - edad)\nenergia');
+await espera(900);
+p = await pan();
+mira('11 una columna que falla al calcularse: «—» en ella, las demás bien, y su línea marcada', JSON.stringify(p.cab) === '["oveja","cero","energia"]' && p.celdas[0].split(' ')[1] === '—' && /al calcularla/.test(p.avisos) && JSON.stringify(p.malas) === '["cero: 1 / (edad - edad)"]' && /^Línea 2 · al calcularla/.test(p.errCols), p);
+// unos «agentes» que no lo son: el campo, en rojo, y sin variables
+await escribir('de', 'count turtles'); await espera(900);
+p = await pan();
+mira('11 «Agentes» mal: el campo en rojo, su error debajo y sin variables', p.deMal && !!p.errDe && p.grupos.length === 0, p);
+await escribir('de', 'patches'); await espera(900);
+p = await pan();
+mira('11 parcelas: sus variables', p.grupos.length === 1 && /^De NetLogo: pxcor pycor pcolor plabel plabel-color$/.test(p.grupos[0]) && !p.deMal, p.grupos);
+await ev(`document.querySelector('.nlw-cab [data-accion=cerrar], .nlw-cerrar') ? document.querySelector('.nlw-cab [data-accion=cerrar], .nlw-cerrar').click() : document.querySelector('.nlw-boton').click(), 1`); await espera(400);
+
+// 12. formato por columna, detrás de «|»: barra, calor, % y decimales; uno que no existe, error en su línea
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'turtles', cols: 'oveja: who\\nenergía: energia | barra\\nedad: edad | calor 0 dec\\nparte: energia / 20 | % 1 dec\\ncadena: (word "a | b")\\nmal: energia | brillo', dec: 2 }); return 1; })()`);
+await ev(`session.run('observer', 'random-seed 5 prepara repeat 6 [ paso ]'), 1`); await espera(1300);
+const fmt = await ev(`(() => {
+  const d = ${sel}, t = d.querySelector('table.nlw-tabla'), filas = [...t.tBodies[0].rows];
+  const en = filas.map(r => +r.cells[1].textContent), barras = filas.map(r => r.cells[1].querySelector('.nlw-ag-barra'));
+  const iMax = en.indexOf(Math.max(...en)), iMin = en.indexOf(Math.min(...en));
+  const ancho = i => barras[i] ? barras[i].getBoundingClientRect().width : -1, celda = i => filas[i] ? filas[i].cells[1].getBoundingClientRect().width : -1;
+  const fondo = filas.map(r => r.cells[2].style.background);
+  const ed = filas.map(r => +r.cells[2].textContent), jMax = ed.indexOf(Math.max(...ed)), jMin = ed.indexOf(Math.min(...ed));
+  const pct = (s) => +(/(\\d+)%/.exec(s) || [0, -1])[1];
+  return { cab: [...t.tHead.rows[0].cells].map(c => c.textContent.replace(/[▲▼]/g, '')),
+    barras: barras.filter(Boolean).length, filas: filas.length, ceros: en.filter(v => v === 0).length,
+    proporcion: +(ancho(iMax) / (celda(iMax) - 6)).toFixed(2), menor: +(ancho(iMin) / (celda(iMin) - 6)).toFixed(2), esperadoMenor: +(Math.min(...en) / Math.max(...en)).toFixed(2),
+    textoEncima: getComputedStyle(filas[iMax].cells[1].querySelector('.nlw-ag-v')).position,
+    calor: [pct(fondo[jMax]), pct(fondo[jMin])], calorTodas: fondo.every(Boolean),
+    parte: filas.slice(0, 3).map(r => r.cells[3].textContent), energias: en.slice(0, 3),
+    cadena: filas[0].cells[4].textContent, edad: filas[0].cells[2].textContent,
+    avisos: (d.querySelector('.nlw-ag-avisos') || {}).textContent || '' };
+})()`);
+mira('12 las columnas con formato: sin el formato en el título; la de formato desconocido, fuera', JSON.stringify(fmt.cab) === '["oveja","energía","edad","parte","cadena"]', fmt.cab);
+mira('12 barra: una por fila (sin el 0), la mayor llena y la menor en proporción (desde 0)', fmt.barras === fmt.filas - fmt.ceros && Math.abs(fmt.proporcion - 1) < 0.03 && Math.abs(fmt.menor - fmt.esperadoMenor) < 0.04 && fmt.textoEncima === 'relative', fmt);
+mira('12 calor: fondo en todas, más intenso en la mayor (44 %) que en la menor (4 %); 0 decimales', fmt.calorTodas && fmt.calor[0] === 44 && fmt.calor[1] === 4 && /^\d+$/.test(fmt.edad), fmt.calor + ' · ' + fmt.edad);
+mira('12 %: de 0-1 a %, con 1 decimal', fmt.parte.every((x, i) => x === String(+(fmt.energias[i] * 5).toFixed(1)) + ' %'), fmt.parte + ' / ' + fmt.energias);
+mira('12 «|» dentro de una cadena de NetLogo no es formato', fmt.cadena === 'a | b', fmt.cadena);
+mira('12 formato desconocido: dicho, con su línea', /Columna «mal» \(línea 6\): formato desconocido «brillo»/.test(fmt.avisos), fmt.avisos);
+// ordenar por la de %: numérica
+await ev(`${sel}.querySelectorAll('th')[3].click(), 1`); await espera(200);
+const ord = await ev(`[...${sel}.querySelectorAll('tbody tr')].map(r => parseFloat(r.cells[3].textContent))`);
+mira('12 la de % se ordena como número', ord.every((v, i) => i === 0 || ord[i - 1] <= v) && ord[0] < ord[ord.length - 1], ord.slice(0, 8).join(' '));
+await ev(`${sel}.querySelectorAll('th')[3].click(), ${sel}.querySelectorAll('th')[3].click(), 1`);
+await ev(`${sel}.scrollTop = 0, 1`);
+await foto('tabla-7-formatos.png');
 
 console.log(fallos ? 'MIRAR: ' + fallos + ' fallos' : 'todo bien');
 await fin(fallos ? 1 : 0);

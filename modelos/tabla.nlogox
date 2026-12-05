@@ -65,7 +65,7 @@ end
 
 En NetLogo Web con estilo, aquí se ve una tabla viva de todas las ovejas (oveja, energía, edad, vecinas, sobre hierba), que se ordena con un clic. En NetLogo de escritorio, solo este texto.</note>
     <note x="20" y="660" backgroundDark="0" fontSize="9" width="860" markdown="false" height="40" textColorDark="-1" textColorLight="-8355712" backgroundLight="0">@interfaz
-{"v":1,"contenedores":[],"estilo":{},"controles":{"output:#0":{"tabla":true},"textBox:#0":{"agentes":{"de":"turtles","cols":"oveja: who\nenergía: energia\nedad: edad\nvecinas: count other turtles in-radius 2\nsobre hierba: pcolor = green","dec":1}}}}</note>
+{"v":1,"contenedores":[],"estilo":{},"controles":{"output:#0":{"tabla":true},"textBox:#0":{"agentes":{"de":"turtles","cols":"oveja: who\nenergía: energia | barra\nedad: edad\nvecinas: count other turtles in-radius 2 | calor\nsobre hierba: pcolor = green","dec":1}}}}</note>
   </widgets>
   <info>## Ovejas en una tabla
 

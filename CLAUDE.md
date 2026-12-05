@@ -386,6 +386,28 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
   `.netlogo-view-container` con `xcor/ycor` (tortuga, `getVariable('size')`) o `pxcor/pycor` (parcela,
   `nlw-foco-p`) y `world.topology`; lo quita si `ag.isDead()`, con Esc o si cambia `agClave`. La huella de la tabla
   lleva la fila marcada. Prueba: sección 10 de `pruebas/tabla.mjs`.
+- Columnas en el panel: `compilarAgentes` compila aparte `[ 0 ] of (de)` (`o.agErrDe`) y cada columna (`c.err`, con
+  `c.n`, su línea); la tabla va con `o.agBuenas`. Si falla AL CALCULARSE, `porColumnas(o)` evalúa `sort (de)` y cada
+  columna por separado (`c.errRun`; sus celdas, «—»). `avisosAg(o)` → banda `.nlw-ag-avisos` sobre la tabla. El panel
+  no se repinta al escribir: `input` (400 ms) y `change` → `aplicarAg(k, v)` → `ponerAjuste` + `refrescarAg()`, que
+  pone los errores, el fondo del textarea (`.nlw-ag-fondo`, mismas líneas en transparente; `.mal` las que fallan;
+  partido igual que el textarea: `pre-wrap` y el ancho de su `clientWidth`; el textarea crece con `field-sizing:
+  content` y, sin él, con tantas filas como líneas) y las variables. Variables: `tipoAg(o, de)` evalúa una vez por texto
+  `is-turtle-set?`/`is-patch-set?`/`is-link-set?` y `remove-duplicates [ (word breed) ] of (de)` (sin agentes: la
+  primera palabra); `world.breedManager.breeds()` da cada raza (`name` en mayúsculas, `varNames`: las propias; las de
+  `turtles-own` en TURTLES); `session.compiler.listPatchVars()` (las de NetLogo, luego `patches-own`). Botones
+  `data-accion="ag-var"` (añade o quita la línea; manda la expresión, no el título) y `ag-todas`. Prueba: sección 11.
+- Formato por columna: `columnaDe()` toma lo que va tras la ÚLTIMA `|` si no lleva comillas, corchetes ni paréntesis
+  (así `(word "a | b")` no es formato): `c.fmt = {barra, calor, pct, dec}`; un elemento desconocido va en `c.errFmt`
+  (error de su línea). `%` y `dec` se aplican al texto (el CSV y el orden van con el número ya por 100); barra y
+  calor, al pintar: `rangos(tb)` (mín. y máx. de TODAS las filas; la barra, desde 0 si no hay negativos; valores
+  iguales: calor mínimo) y `filaHTML(…, fmt)`: `span.nlw-ag-barra` (absoluta, `calc((100% - 6px) * p)`, sin barra
+  para p = 0) con el texto en `span.nlw-ag-v` (relativo, si no la barra lo tapa) y el calor en `style` (4–44 % del
+  acento). Prueba: sección 12.
+- Python: un heredoc de Bash pasado por la entrada estándar estropea los caracteres no ASCII (la «í» de «energía»
+  no coincide): escribir el script en un fichero con la herramienta de ficheros.
+- Edit sobre un fichero CRLF mete las líneas nuevas en LF (y `sed -i` de Bash lo pasa entero a LF): editar con
+  Python leyendo en binario, trabajar en LF y volver a escribir en CRLF. Comprobar con `git diff --stat`.
 - Evaluar un reporter desde la página:
   `session.compiler.compileReporter(expr)` → `{success, result}`; `result` es una EXPRESIÓN (`return ( … );`) y va
   envuelta en `ProcedurePrims.rng.withAux(function () { … })` como los monitores, o `of`/`ask` gastan números al azar

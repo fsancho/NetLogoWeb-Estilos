@@ -364,13 +364,34 @@
       return (r * d) || p[1] - q[1];
     }).map(function (p) { return p[0]; });
   }
-  function filaHTML(c, n, color, r) {
+  // fmt (tablas de agentes): por columna, {barra, calor, pct, rango: {min, max}} (ver formatoDe y rangos)
+  function filaHTML(c, n, color, r, fmt) {
     var h = r == null ? '<tr>' : '<tr data-r="' + r + '" class="nlw-ag-fila' + (foco && foco.ag === c.ag ? ' nlw-ag-sel' : '') + '" title="Señalarlo en el mundo">';
     for (var j = 0; j < n; j++) {
-      var v = c[j] == null ? '' : c[j], m = color && color[j] && ES_NUM.test(v) ? rgbDe(+v) : null;
-      h += '<td' + (ES_NUM.test(v) ? ' class="n"' : '') + '>' + (m ? '<span class="nlw-ag-color" style="background:' + m + '"></span>' : '') + esc(v) + '</td>';
+      var v = c[j] == null ? '' : c[j], num = ES_NUM.test(v), m = color && color[j] && num ? rgbDe(+v) : null;
+      var f = fmt && fmt[j], st = '', barra = '', cls = num ? 'n' : '';
+      if (f && num && f.rango) {
+        var g = f.rango, p = g.max > g.min ? Math.max(0, Math.min(1, (+v - g.min) / (g.max - g.min))) : (f.barra && g.max > 0 ? 1 : 0);
+        if (f.barra && p > 0) { barra = '<span class="nlw-ag-barra" style="width:calc((100% - 6px) * ' + p.toFixed(3) + ')"></span>'; cls += ' nlw-ag-conbarra'; }
+        if (f.calor) { st = ' style="background:color-mix(in srgb, var(--pro-acento) ' + Math.round(4 + p * 40) + '%, var(--pro-panel))"'; }
+      }
+      var txt = (m ? '<span class="nlw-ag-color" style="background:' + m + '"></span>' : '') + esc(v) + (f && f.pct && num ? ' %' : '');
+      h += '<td' + (cls ? ' class="' + cls + '"' : '') + st + '>' + (barra ? barra + '<span class="nlw-ag-v">' + txt + '</span>' : txt) + '</td>';
     }
     return h + '</tr>';
+  }
+  // el mínimo y el máximo de cada columna con barra o calor (de todas las filas, no solo de las que se ven); la barra
+  // empieza en 0 si no hay negativos
+  function rangos(tb) {
+    if (!tb.fmt) { return null; }
+    return tb.fmt.map(function (f, j) {
+      if (!f || !(f.barra || f.calor)) { return f; }
+      var min = Infinity, max = -Infinity;
+      tb.filas.forEach(function (x) { var v = x[j]; if (ES_NUM.test(v)) { v = +v; if (v < min) { min = v; } if (v > max) { max = v; } } });
+      if (min === Infinity) { return f; }
+      if (f.barra && !f.calor && min > 0) { min = 0; }
+      return Object.assign({}, f, { rango: { min: min, max: max } });
+    });
   }
   function notaFilas(total) {
     return total > MAX_FILAS ? 'Se ven las últimas ' + MAX_FILAS + ' de ' + total + ' filas; el CSV las lleva todas.' : '';
@@ -383,8 +404,9 @@
         ' title="Ordenar">' + esc(t) + '<span class="nlw-ord">' + (o2 > 0 ? '▲' : o2 < 0 ? '▼' : '') + '</span></th>';
     }).join('');
     if (tb.agentes) { o.agVer = ver; }   // tabla de agentes: la fila r de la vista es el agente o.agVer[r].ag
+    var fmt = rangos(tb);
     return '<table class="nlw-tabla" data-b="' + b + '"><thead><tr>' + cab + '</tr></thead><tbody>' +
-      ver.map(function (c, r) { return filaHTML(c, n, tb.color, tb.agentes && c.ag ? r : null); }).join('') + '</tbody></table>' +
+      ver.map(function (c, r) { return filaHTML(c, n, tb.color, tb.agentes && c.ag ? r : null, fmt); }).join('') + '</tbody></table>' +
       '<div class="nlw-tabla-nota">' + notaFilas(f.length) + '</div>';
   }
   function pintarSalida(o, t) {
@@ -450,38 +472,86 @@
   // la tabla cambiaría la serie de números al azar del modelo (y sus resultados). En NetLogo de escritorio, la nota
   // muestra su texto: nada se rompe.
   var INTERVALO_AG = 500;
+  // las columnas: {t: título, e: expresión, n: su línea en el texto (desde 0)}
+  // «título: expresión | formato»: el formato, detrás de la última «|» (sin comillas ni paréntesis detrás: no es parte
+  // de una cadena de NetLogo), con barra, calor, % (de 0-1 a 0-100 %) y «N dec»; uno que no se entiende va en c.errFmt
+  function columnaDe(l, n) {
+    var fmt = null, errFmt = null, i = l.lastIndexOf('|');
+    if (i > 0 && l.slice(0, i).trim() && !/["\[\]()]/.test(l.slice(i + 1))) {
+      fmt = {};
+      l.slice(i + 1).toLowerCase().replace(/(\d)\s+dec/g, '$1dec').split(/\s+/).filter(Boolean).forEach(function (k) {
+        var d = k.match(/^(\d)dec(?:imales?)?$/);
+        if (k === 'barra') { fmt.barra = true; }
+        else if (k === 'calor') { fmt.calor = true; }
+        else if (k === '%') { fmt.pct = true; }
+        else if (d) { fmt.dec = +d[1]; }
+        else if (!errFmt) { errFmt = 'formato desconocido «' + k + '» (valen: barra, calor, %, 2 dec)'; }
+      });
+      l = l.slice(0, i).trim();
+    }
+    var m = l.match(/^([^:\[\]()"]+?)\s*:\s*(\S.*)$/);
+    var c = m ? { t: m[1], e: m[2] } : { t: l, e: l };
+    c.n = n; c.fmt = fmt; c.errFmt = errFmt;
+    return c;
+  }
   function columnasDe(txt) {
-    return String(txt || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
-      var m = l.match(/^([^:\[\]()"]+?)\s*:\s*(\S.*)$/);
-      return m ? { t: m[1], e: m[2] } : { t: l, e: l };
-    });
+    var out = [];
+    String(txt || '').split('\n').forEach(function (l, n) { l = l.trim(); if (l) { out.push(columnaDe(l, n)); } });
+    return out;
   }
   function mensajes(r) {
     try { return (Array.isArray(r) ? r : JSON.parse(r)).map(function (x) { return x.message || String(x); }).join(' '); }
     catch (e) { return String(r); }
   }
-  // compila (y guarda en o) el reporter de la tabla; da el error, si lo hay, diciendo dónde
+  function textoError(e) { return String((e && e.message) || e); }
+  // un reporter compilado, como función que se evalúa con el generador auxiliar (si no compila: excepción con el mensaje)
+  function compilarAux(expr) {
+    var r = session.compiler.compileReporter(expr);
+    if (!r.success) { throw new Error(mensajes(r.result)); }
+    return new Function('return ProcedurePrims.rng.withAux(function () { return ( ' + r.result + ' ); });');
+  }
+  // compila (y guarda en o) el reporter de la tabla. Los agentes y cada columna se compilan aparte: una columna que no
+  // compila lleva su error (c.err) y la tabla sigue con las demás (o.agBuenas). o.agErrDe: el error de «Agentes».
   function compilarAgentes(o) {
     var a = o.ag || {}, cols = columnasDe(a.cols), de = String(a.de || '').trim(), clave = JSON.stringify([de, a.cols]);
-    if (o.agClave === clave && (o.agFn || o.agError)) { return; }
+    if (o.agClave === clave && (o.agFn || o.agError || (o.agCols && !o.agBuenas.length))) { return; }
     if (o.agClave && o.agClave !== clave) { o.orden = null; if (foco && foco.o === o) { senalar(null); } }   // otras columnas: el orden de antes no vale
-    o.agClave = clave; o.agFn = null; o.agError = null; o.agCols = cols; o.agUlt = null;
-    if (!de) { o.agError = 'Falta decir qué agentes (por ejemplo, turtles).'; return; }
+    o.agClave = clave; o.agFn = null; o.agError = null; o.agErrDe = null; o.agCols = cols; o.agBuenas = []; o.agUlt = null; o.agSortFn = null;
+    if (!de) { o.agError = o.agErrDe = 'Falta decir qué agentes (por ejemplo, turtles).'; return; }
     if (!cols.length) { o.agError = 'Falta al menos una columna (por ejemplo, who).'; return; }
     var C = session.compiler;
-    var expr = 'map [ nlw-agente -> [ (list self ' + cols.map(function (c) { return '(' + c.e + ')'; }).join(' ') + ') ] of nlw-agente ] sort (' + de + ')';
-    var r = C.compileReporter(expr);
-    if (!r.success) {           // ¿qué falla?: los agentes o una columna
-      var d = C.compileReporter('[ 0 ] of (' + de + ')');    // ¿son agentes?
-      if (!d.success) { o.agError = 'Agentes: ' + mensajes(d.result); return; }
-      for (var i = 0; i < cols.length; i++) {
-        var ci = C.compileReporter('[ (' + cols[i].e + ') ] of (' + de + ')');
-        if (!ci.success) { o.agError = 'Columna «' + cols[i].t + '»: ' + mensajes(ci.result); return; }
-      }
-      o.agError = mensajes(r.result); return;
-    }
-    try { o.agFn = new Function('return ProcedurePrims.rng.withAux(function () { return ( ' + r.result + ' ); });'); }
-    catch (e) { o.agError = String(e.message || e); }
+    var d = C.compileReporter('[ 0 ] of (' + de + ')');    // ¿son agentes?
+    if (!d.success) { o.agErrDe = mensajes(d.result); o.agError = 'Agentes: ' + o.agErrDe; return; }
+    cols.forEach(function (c) {
+      if (c.errFmt) { c.err = c.errFmt; return; }
+      var r = C.compileReporter('[ (' + c.e + ') ] of (' + de + ')');
+      c.err = r.success ? null : mensajes(r.result);
+    });
+    o.agBuenas = cols.filter(function (c) { return !c.err; });
+    if (!o.agBuenas.length) { return; }
+    try {
+      o.agFn = compilarAux('map [ nlw-agente -> [ (list self ' + o.agBuenas.map(function (c) { return '(' + c.e + ')'; }).join(' ') + ') ] of nlw-agente ] sort (' + de + ')');
+    } catch (e) { o.agError = textoError(e); }
+  }
+  // si la tabla falla AL CALCULARSE: columna a columna, para saber cuál falla (c.errRun) y enseñar las demás
+  var FALLO = {};
+  function porColumnas(o) {
+    var de = String(o.ag.de || '').trim();
+    o.agSortFn = o.agSortFn || compilarAux('sort (' + de + ')');
+    var ags = o.agSortFn();      // si fallan los agentes, la excepción sube: error de toda la tabla
+    var vals = o.agBuenas.map(function (c) {
+      try {
+        c.fn = c.fn || compilarAux('map [ nlw-agente -> [ (' + c.e + ') ] of nlw-agente ] sort (' + de + ')');
+        var v = c.fn(); c.errRun = null; return v;
+      } catch (e) { c.errRun = textoError(e); return null; }
+    });
+    return ags.map(function (ag, i) { return [ag].concat(vals.map(function (v) { return v ? v[i] : FALLO; })); });
+  }
+  // los errores de las columnas, para la tabla y para el panel
+  function avisosAg(o) {
+    return (o.agCols || []).filter(function (c) { return c.err || c.errRun; }).map(function (c) {
+      return 'Columna «' + c.t + '» (línea ' + (c.n + 1) + ')' + (c.err ? ': ' + c.err : ', al calcularla: ' + c.errRun);
+    });
   }
   var modeloColor = null;
   function rgbDe(c) {
@@ -501,33 +571,48 @@
     if (!o.div) { return; }
     compilarAgentes(o);
     var a = o.ag || {}, dec = a.dec == null || a.dec === '' ? 2 : Math.max(0, Math.min(8, +a.dec));
-    var error = o.agError, datos = null;
-    if (!error) {
-      try { datos = o.agFn(); }
-      catch (e) { error = 'Al calcularla: ' + String((e && e.message) || e); o.agClave = null; }   // se vuelve a compilar
+    var error = o.agError, datos = null, cols = o.agBuenas || [];
+    if (!error && cols.length) {
+      try { datos = o.agFn(); cols.forEach(function (c) { c.errRun = null; }); }
+      catch (e) {
+        try { datos = porColumnas(o); }      // ¿qué columna falla?
+        catch (e2) { error = 'Al calcularla: ' + textoError(e2); o.agClave = null; }   // los agentes: se vuelve a compilar
+      }
     }
+    o.agErrorRun = error && !o.agError ? error : null;
+    var avisos = error ? [] : avisosAg(o), huellaAvisos = avisos.join('\n');
+    if (huellaAvisos !== o.agAvisosAntes) { o.agAvisosAntes = huellaAvisos; avisarPanelAg(o); }
     if (error) {
       if (o.agUlt !== 'error:' + error) {
         o.agUlt = 'error:' + error; o.bl = null;
         o.div.innerHTML = '<div class="nlw-ag-error">' + esc(error) + '</div>';
+        avisarPanelAg(o);
       }
       return;
     }
-    var cols = o.agCols, color = cols.map(function (c) { return /^p?color$/i.test(c.e.trim()); });
+    var color = cols.map(function (c) { return /^p?color$/i.test(c.e.trim()); });
     // el primero de cada lista es el agente (self): va en fila.ag, fuera de los textos (y del CSV)
     var filas = (datos || []).map(function (f) {
-      var t = f.slice(1).map(function (v, j) { return color[j] && typeof v === 'number' ? textoDe(v, 1) : textoDe(v, dec); });
+      var t = f.slice(1).map(function (v, j) {
+        var fm = cols[j].fmt || {}, d = fm.dec != null ? fm.dec : dec;
+        if (v === FALLO) { return '—'; }
+        if (color[j] && typeof v === 'number') { return textoDe(v, 1); }
+        return textoDe(fm.pct && typeof v === 'number' ? v * 100 : v, d);    // %: el CSV lleva el número ya por 100
+      });
       t.ag = f[0];
       return t;
     });
-    var huella = JSON.stringify(filas) + '|' + dec + '|' + (foco && foco.o === o ? filas.findIndex(function (f) { return f.ag === foco.ag; }) : '');
+    var huella = JSON.stringify(filas) + '|' + dec + '|' + huellaAvisos + '|' + (foco && foco.o === o ? filas.findIndex(function (f) { return f.ag === foco.ag; }) : '');
     if (!forzar && huella === o.agUlt) { return; }
     o.agUlt = huella;
     var n = filas.length;
-    o.bl = [{ texto: n === 1 ? '1 agente' : n + ' agentes' }, { cab: cols.map(function (c) { return c.t; }), filas: filas, color: color, agentes: true }];
+    var avisosHTML = avisos.length ? '<div class="nlw-ag-error nlw-ag-avisos">' + avisos.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div>' : '';
+    if (!cols.length) { o.bl = null; o.div.innerHTML = avisosHTML; return; }
+    o.bl = [{ texto: n === 1 ? '1 agente' : n + ' agentes' }, { cab: cols.map(function (c) { return c.t; }), filas: filas, color: color, agentes: true,
+      fmt: cols.map(function (c) { return c.fmt; }) }];
     if (o.orden && o.orden.b !== 1) { o.orden = null; }
     var arriba = o.div.scrollTop;
-    o.div.innerHTML = '<div class="nlw-tx nlw-ag-n">' + esc(o.bl[0].texto) + '</div>' + tablaHTML(o, o.bl[1], 1);
+    o.div.innerHTML = avisosHTML + '<div class="nlw-tx nlw-ag-n">' + esc(o.bl[0].texto) + '</div>' + tablaHTML(o, o.bl[1], 1);
     o.div.scrollTop = arriba;
   }
   function revisarAgentes() {
@@ -1031,16 +1116,141 @@
     var h = '<div class="nlw-fila"><span>Tabla de agentes</span><button class="nlw-int ' + (g ? 'si' : '') + '" data-accion="ctl-agentes" ' +
       'title="Una tabla viva: una fila por agente y una columna por expresión de NetLogo. Se ordena con un clic y se descarga en CSV"></button></div>';
     if (!g) { return h; }
-    var o = salidasMd.find(function (x) { return x.w === w; }), err = o && o.agError;
+    // lo que depende de la compilación (errores, líneas marcadas, variables) lo pone refrescarAg(), sin repintar el panel
     return h + '<div class="nlw-ag">' +
       '<label>Agentes<input type="text" data-ag="de" value="' + esc(g.de || '') + '" spellcheck="false" placeholder="turtles"></label>' +
-      '<label>Columnas <span class="nlw-ag-ayuda">una por línea; «título: expresión» o solo la expresión</span>' +
-      '<textarea data-ag="cols" rows="4" spellcheck="false" placeholder="who&#10;energía: energia">' + esc(g.cols || '') + '</textarea></label>' +
+      '<div class="nlw-ag-mal nlw-ag-mal-de"></div>' +
+      '<label for="nlw-ag-cols">Columnas <span class="nlw-ag-ayuda">una por línea; «título: expresión» o solo la expresión</span></label>' +
+      '<div class="nlw-ag-ed"><div class="nlw-ag-fondo" aria-hidden="true"><div></div></div>' +
+      '<textarea id="nlw-ag-cols" data-ag="cols" rows="' + Math.max(4, Math.min(14, String(g.cols || '').split('\n').length + 1)) + '" spellcheck="false" placeholder="who&#10;energía: energia">' + esc(g.cols || '') + '</textarea></div>' +
+      '<div class="nlw-ag-mal nlw-ag-mal-cols"></div>' +
+      '<div class="nlw-ag-vars"></div>' +
       '<label class="nlw-ag-dec">Decimales<input type="number" min="0" max="8" data-ag="dec" value="' + (g.dec == null ? 2 : g.dec) + '"></label>' +
-      (err ? '<div class="nlw-ag-error">' + esc(err) + '</div>' : '') +
+      '<div class="nlw-ag-error nlw-ag-general" hidden></div>' +
       '<div class="nlw-ayuda">Ejemplos: <code>turtles</code>, <code>sheep</code>, <code>patches with [pcolor = green]</code>. ' +
       'Columnas: <code>who</code>, <code>edad: edad</code>, <code>vecinas: count other turtles in-radius 2</code>. Una columna ' +
-      '<code>color</code> lleva su muestra. Se calcula dos veces por segundo; en NetLogo de escritorio se ve el texto del control.</div></div>';
+      '<code>color</code> lleva su muestra. Formato, al final de la línea tras <code>|</code>: <code>barra</code>, <code>calor</code>, ' +
+      '<code>%</code> (de 0–1 a %) o <code>1 dec</code>; por ejemplo, <code>energía: energia | barra</code>. ' +
+      'Se calcula dos veces por segundo; en NetLogo de escritorio se ve el texto del control.</div></div>';
+  }
+  // --- El panel de la tabla de agentes: los errores en su sitio y las variables, para añadirlas con un clic ----------
+  var VARS_TORTUGA = ['who', 'color', 'heading', 'xcor', 'ycor', 'size', 'shape', 'label', 'label-color', 'breed', 'hidden?', 'pen-size', 'pen-mode'];
+  var VARS_PARCELA = ['pxcor', 'pycor', 'pcolor', 'plabel', 'plabel-color'];
+  var VARS_ENLACE = ['end1', 'end2', 'color', 'label', 'label-color', 'thickness', 'shape', 'tie-mode', 'breed', 'hidden?'];
+  function razaDe(nombre) {
+    try {
+      var bs = world.breedManager.breeds(), n = String(nombre).toUpperCase();
+      return Object.keys(bs).map(function (k) { return bs[k]; }).find(function (b) { return b.name === n; }) || null;
+    } catch (e) { return null; }
+  }
+  // de qué son los agentes (tortugas, parcelas o enlaces) y de qué raza, para ofrecer sus variables. Se evalúa «de» (con
+  // el generador auxiliar) una vez por texto; si aún no hay agentes, la raza sale de la primera palabra (sheep…).
+  function tipoAg(o, de) {
+    if (o.agTipo && o.agTipo.de === de) { return o.agTipo; }
+    var t = o.agTipo = { de: de, tipo: null, raza: null };
+    try {
+      var r = compilarAux('(list is-turtle-set? (' + de + ') is-patch-set? (' + de + ') is-link-set? (' + de + '))')();
+      t.tipo = r[0] ? 'tortuga' : r[1] ? 'parcela' : r[2] ? 'enlace' : null;
+      if (t.tipo === 'tortuga' || t.tipo === 'enlace') {
+        var rz = compilarAux('remove-duplicates [ (word breed) ] of (' + de + ')')();
+        var nombre = rz.length === 1 ? rz[0] : rz.length === 0 ? (de.match(/^[^\s\[\]()]+/) || [''])[0] : null;
+        var b = nombre && razaDe(nombre), enlace = !!(b && typeof b.isLinky === 'function' && b.isLinky());
+        if (b && enlace === (t.tipo === 'enlace')) { t.raza = b; }
+      }
+    } catch (e) { }
+    return t;
+  }
+  function gruposVars(t) {
+    var C = session.compiler, sin = function (l, q) { return l.filter(function (v) { return q.indexOf(v) < 0; }); };
+    var deRaza = function (b) { return b ? (b.varNames || []).slice() : []; };
+    var propias = [], netlogo = [], parcela = [];
+    if (t.tipo === 'tortuga') {
+      propias = deRaza(razaDe('turtles')).concat(t.raza && t.raza.name !== 'TURTLES' ? deRaza(t.raza) : []);
+      netlogo = VARS_TORTUGA;
+      parcela = ['pxcor', 'pycor', 'pcolor', 'plabel'].concat(sin(C.listPatchVars(), VARS_PARCELA));
+    } else if (t.tipo === 'parcela') {
+      propias = sin(C.listPatchVars(), VARS_PARCELA); netlogo = VARS_PARCELA;
+    } else if (t.tipo === 'enlace') {
+      propias = deRaza(razaDe('links')).concat(t.raza && t.raza.name !== 'LINKS' ? deRaza(t.raza) : []);
+      netlogo = VARS_ENLACE;
+    }
+    var min = function (l) { return l.map(function (s) { return String(s).toLowerCase(); }).filter(function (v, i, a) { return a.indexOf(v) === i; }); };
+    return [{ t: 'Propias', v: min(propias), todas: true }, { t: 'De NetLogo', v: netlogo }, { t: 'De su parcela', v: min(parcela) }]
+      .filter(function (g) { return g.v.length; });
+  }
+  var gruposAg = [];
+  function varsHTML(o, txt) {
+    var de = String((o.ag || {}).de || '').trim();
+    gruposAg = [];
+    if (!de || o.agErrDe) { return ''; }
+    var t = tipoAg(o, de);
+    if (t.tipo) { try { gruposAg = gruposVars(t); } catch (e) { } }
+    if (!gruposAg.length) { return ''; }
+    var hay = {};
+    columnasDe(txt).forEach(function (c) { hay[c.e.trim().toLowerCase()] = true; });
+    return '<div class="nlw-ag-vtit">Añadir una columna <span class="nlw-ag-ayuda">(otro clic la quita)</span></div>' +
+      gruposAg.map(function (g, i) {
+        return '<div class="nlw-ag-grupo"><span class="nlw-ag-gt">' + g.t + '</span>' + g.v.map(function (v) {
+          return '<button type="button" class="nlw-ag-var' + (hay[v] ? ' si' : '') + '" data-accion="ag-var" data-var="' + esc(v) + '" aria-pressed="' + !!hay[v] + '">' + esc(v) + '</button>';
+        }).join('') + (g.todas && g.v.length > 1 ? '<button type="button" class="nlw-ag-var nlw-ag-todas" data-accion="ag-todas" data-grupo="' + i + '">todas</button>' : '') + '</div>';
+      }).join('');
+  }
+  var agMalas = {}, temporizadorAg = 0;   // las líneas con error (de la última compilación), para marcarlas al escribir
+  function cajaAg() { return typeof panel !== 'undefined' && panel ? panel.querySelector('.nlw-ag') : null; }
+  // detrás del textarea (transparente), las mismas líneas: las que tienen error, en rojo
+  function pintarFondoAg(caja) {
+    var ta = caja && caja.querySelector('textarea[data-ag=cols]'), f = caja && caja.querySelector('.nlw-ag-fondo > div');
+    if (!ta || !f) { return; }
+    f.innerHTML = ta.value.split('\n').map(function (l, n) { return '<div' + (agMalas[n] ? ' class="mal"' : '') + '>' + (esc(l) || ' ') + '</div>'; }).join('');
+    f.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
+    // una barra vertical (sin field-sizing, o más de 24 líneas) quita ancho al texto: el fondo, igual
+    if (ta.clientWidth) { f.style.width = (ta.clientWidth - 14) + 'px'; }
+  }
+  function refrescarAg() {
+    var caja = cajaAg();
+    if (!caja || !wElegido) { return; }
+    var o = salidasMd.find(function (x) { return x.w === wElegido; });
+    if (!o || o.modo !== 'a') { return; }
+    try { compilarAgentes(o); } catch (e) { }
+    var ta = caja.querySelector('textarea[data-ag=cols]'), de = caja.querySelector('input[data-ag=de]'), malas = (o.agCols || []).filter(function (c) { return c.err || c.errRun; });
+    agMalas = {};
+    malas.forEach(function (c) { agMalas[c.n] = true; });
+    de.classList.toggle('nlw-campo-mal', !!o.agErrDe);
+    caja.querySelector('.nlw-ag-mal-de').textContent = o.agErrDe || '';
+    caja.querySelector('.nlw-ag-mal-cols').innerHTML = malas.map(function (c) {
+      return '<div><b>Línea ' + (c.n + 1) + '</b> · ' + esc(c.err ? c.err : 'al calcularla: ' + c.errRun) + '</div>';
+    }).join('');
+    var gen = caja.querySelector('.nlw-ag-general'), eg = o.agErrDe ? '' : (o.agError || o.agErrorRun || '');
+    gen.textContent = eg; gen.hidden = !eg;
+    pintarFondoAg(caja);
+    var vars = caja.querySelector('.nlw-ag-vars'), hv = varsHTML(o, ta.value);
+    if (vars.nlwH !== hv) { vars.nlwH = hv; vars.innerHTML = hv; }
+  }
+  function avisarPanelAg(o) { if (wElegido === o.w && cajaAg()) { refrescarAg(); } }
+  function aplicarAg(k, v) {
+    clearTimeout(temporizadorAg);
+    if (!wElegido) { return; }
+    var g = Object.assign({}, ajustesDe(wElegido).agentes || {});
+    if (v == null) { delete g[k]; } else { g[k] = v; }
+    ponerAjuste(wElegido, 'agentes', g);
+    refrescarAg();
+  }
+  // un clic en una variable: la añade al final (o la quita, si ya es una columna); «todas»: las del grupo que faltan
+  function agVar(v, grupo) {
+    var caja = cajaAg(), ta = caja && caja.querySelector('textarea[data-ag=cols]');
+    if (!ta || !wElegido) { return; }
+    var es = function (l) { return columnaDe(l.trim(), 0).e.trim().toLowerCase(); };
+    var lineas = ta.value.split('\n');
+    while (lineas.length && !lineas[lineas.length - 1].trim()) { lineas.pop(); }
+    if (grupo != null) {
+      var g = gruposAg[grupo], hay = lineas.map(es);
+      if (!g) { return; }
+      g.v.forEach(function (x) { if (hay.indexOf(x) < 0) { lineas.push(x); } });
+    } else if (lineas.some(function (l) { return l.trim() && es(l) === v; })) {
+      lineas = lineas.filter(function (l) { return !(l.trim() && es(l) === v); });
+    } else { lineas.push(v); }
+    ta.value = lineas.join('\n');
+    aplicarAg('cols', ta.value);
   }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function activarEdicion(si) {
@@ -1267,6 +1477,10 @@
     '.nlw-md .nlw-tabla th:hover{color:var(--pro-texto)}',
     '.nlw-md .nlw-tabla th[aria-sort]{color:var(--pro-acento)}',
     '.nlw-md .nlw-tabla .n{text-align:right}',
+    '.nlw-md .nlw-tabla td.nlw-ag-conbarra{position:relative}',
+    '.nlw-ag-barra{position:absolute;left:3px;top:4px;bottom:4px;min-width:2px;border-radius:3px;pointer-events:none;',
+    ' background:color-mix(in srgb, var(--pro-acento) 26%, transparent)}',
+    '.nlw-ag-v{position:relative}',
     '.nlw-md .nlw-tabla td{color:var(--pro-texto)}',
     '.nlw-md .nlw-tabla tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--pro-texto) 3%, var(--pro-panel))}',
     '.nlw-md .nlw-tabla tbody tr:hover td{background:var(--pro-hover)}',
@@ -1294,6 +1508,27 @@
     '.nlw-ag-ayuda{font-weight:400;color:var(--pro-texto-3)}',
     '.nlw-ag .nlw-ag-error{padding:6px 8px;border-radius:6px;background:color-mix(in srgb, #dc2626 10%, var(--pro-panel));color:#b91c1c;font-size:11.5px}',
     '.nlw-ag code{font-family:var(--pro-mono);font-size:.95em}',
+    '.nlw-ag-ed{position:relative;margin-top:-4px}',
+    // el campo crece con lo escrito (field-sizing; sin él, las filas del principio) y parte las líneas largas, igual que su fondo
+    '.nlw-ag .nlw-ag-ed textarea{position:relative;z-index:1;display:block;background:transparent;white-space:pre-wrap;overflow-wrap:anywhere;',
+    ' overflow-x:hidden;field-sizing:content;min-height:5.2em;max-height:24em;resize:none}',
+    '.nlw-ag-fondo{position:absolute;inset:0;overflow:hidden;box-sizing:border-box;padding:5px 7px;border:1px solid transparent;border-radius:6px;',
+    ' background:var(--pro-panel);font:12px/1.4 var(--pro-mono);color:transparent;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none}',
+
+    '.nlw-ag-fondo .mal{margin:0 -7px;padding:0 7px;background:color-mix(in srgb, #dc2626 13%, transparent);box-shadow:inset 3px 0 0 #dc2626}',
+    '.nlw-ag .nlw-campo-mal{border-color:#dc2626}',
+    '.nlw-ag-mal{margin-top:-3px;font-size:11px;line-height:1.35;color:#b91c1c}.nlw-ag-mal:empty{display:none}',
+    '.nlw-ag-mal > div + div{margin-top:2px}',
+    '.nlw-ag-vars:empty{display:none}',
+    '.nlw-ag-vtit{font-size:11.5px;font-weight:600;color:var(--pro-texto-2);margin-bottom:3px}',
+    '.nlw-ag-grupo{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}',
+    '.nlw-ag-gt{flex:0 0 100%;font-size:10.5px;color:var(--pro-texto-3)}',
+    '.nlw-ag-var{font:11px/1 var(--pro-mono);padding:4px 7px;border:1px solid var(--pro-borde-fuerte);border-radius:999px;background:var(--pro-panel);',
+    ' color:var(--pro-texto-2);cursor:pointer}',
+    '.nlw-ag-var:hover{border-color:var(--pro-acento);color:var(--pro-texto)}',
+    '.nlw-ag-var.si{background:color-mix(in srgb, var(--pro-acento) 14%, var(--pro-panel));border-color:var(--pro-acento);color:var(--pro-acento)}',
+    '.nlw-ag-var.nlw-ag-todas{font-family:inherit;border-style:dashed}',
+    '.nlw-md .nlw-ag-avisos{margin:6px 0 4px;padding:5px 8px}.nlw-ag-avisos > div + div{margin-top:3px}',
     '.nlw-tbar{position:absolute;top:5px;right:5px;z-index:3;opacity:0;transition:opacity .15s}',
     '.netlogo-output-widget:hover > .nlw-tbar,.netlogo-text-box:hover > .nlw-tbar{opacity:1}html.nlw-editando .nlw-tbar{display:none}',
     '.nlw-tbar button{display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:6px;cursor:pointer;',
@@ -1440,6 +1675,7 @@
         ? 'Se guarda en este navegador, solo para este modelo, y va en el .nlogox al descargarlo.'
         : 'Se guarda en este navegador, solo para este modelo.') + '</div>';
     plegables();
+    refrescarAg();
     var mas = panel.querySelector('.nlw-masop');
     if (mas) { mas.addEventListener('toggle', function () { masAbierto = mas.open; }); }
   }
@@ -1461,6 +1697,8 @@
     var acc = t.dataset.accion;
     if (t.dataset.quitar) { cambiar(t.dataset.quitar, ''); return; }
     if (t.dataset.ctlquitar && wElegido) { ponerAjuste(wElegido, t.dataset.ctlquitar, null); pintarPanel(); return; }
+    if (acc === 'ag-var') { agVar(t.dataset.var); return; }
+    if (acc === 'ag-todas') { agVar(null, +t.dataset.grupo); return; }
     if (acc && acc.indexOf('ctl-') === 0 && wElegido) {
       var aj = ajustesDe(wElegido);
       if (acc === 'ctl-marco') { ponerAjuste(wElegido, 'marco', aj.marco === false); }
@@ -1499,7 +1737,12 @@
   });
   panel.addEventListener('input', function (ev) {
     var t = ev.target;
-    if (t.dataset.ctl && wElegido) {           // los ajustes del control elegido: sin volver a pintar el panel
+    if ((t.dataset.ag === 'cols' || t.dataset.ag === 'de') && wElegido) {   // la tabla de agentes: se aplica al dejar de escribir
+      if (t.dataset.ag === 'cols') { pintarFondoAg(cajaAg()); }
+      clearTimeout(temporizadorAg);
+      temporizadorAg = setTimeout(function () { aplicarAg(t.dataset.ag, t.value); }, 400);
+    }
+    else if (t.dataset.ctl && wElegido) {           // los ajustes del control elegido: sin volver a pintar el panel
       ponerAjuste(wElegido, t.dataset.ctl, t.dataset.ctl === 'letra' ? +t.value : t.value);
       if (t.dataset.ctl === 'letra') { t.nextElementSibling.textContent = t.value + ' %'; }
     }
@@ -1514,6 +1757,9 @@
       document.documentElement.style.setProperty('--widget-inner-radius', Math.max(0, t.value - 2) + 'px');
     }
   });
+  panel.addEventListener('scroll', function (ev) {   // el fondo de las columnas sigue al textarea
+    if (ev.target.dataset && ev.target.dataset.ag === 'cols') { pintarFondoAg(cajaAg()); }
+  }, true);
   panel.addEventListener('dblclick', function (ev) {
     if (ev.target.dataset.clave === 'tamano') { cambiar('tamano', 100); }
     if (ev.target.dataset.ctl === 'letra' && wElegido) { ponerAjuste(wElegido, 'letra', 100); pintarPanel(); }
@@ -1523,12 +1769,9 @@
     if (ev.target.dataset.clave === 'caj-inicio' && window.nlwPaneles) { nlwPaneles.inicio(ev.target.value); }
     if (ev.target.dataset.clave === 'letra') { cambiar('letra', ev.target.value); }
     if ((ev.target.dataset.grafp || (ev.target.dataset.graf && wElegido)) && window.nlwGraficas) { nlwGraficas.cambio(ev.target, wElegido); pintarPanel(); }
-    if (ev.target.dataset.ag && wElegido) {      // la tabla de agentes: se compila al momento (el error sale en el panel)
-      var g = Object.assign({}, ajustesDe(wElegido).agentes || {}), k = ev.target.dataset.ag;
-      var v = k === 'dec' ? (ev.target.value === '' ? null : +ev.target.value) : ev.target.value;
-      if (v == null) { delete g[k]; } else { g[k] = v; }
-      ponerAjuste(wElegido, 'agentes', g);
-      pintarPanel();
+    if (ev.target.dataset.ag && wElegido) {      // la tabla de agentes: sin volver a pintar el panel (los errores, en su sitio)
+      var k = ev.target.dataset.ag;
+      aplicarAg(k, k === 'dec' ? (ev.target.value === '' ? null : +ev.target.value) : ev.target.value);
     }
     if (ev.target.dataset.clave === 'aspecto-control' && wElegido) {
       // el elemento elegido cambia (el nativo se oculta, aparece la capa): se suelta, pero el control sigue elegido

@@ -407,9 +407,9 @@ dos como `LICENSE.txt` y `AVISOS.txt`.
 - Controles nuevos: NetLogo de escritorio abre un `.nlogox` con controles añadidos desde la página (salen de
   `session.getNlogo()`, con el formato de NetLogo Web 7.0.0-beta0) y funcionan (`fuego-escritorio.nlogox`, comprobado
   por el autor el 05-12-2026). Los diálogos de NetLogo Web están en inglés.
-- TABLA DE AGENTES: hecha (05-12-2026), también señalar en el mundo el agente de una fila. Ideas: elegir columnas
-  de una lista de variables del modelo (`session.compiler.listTurtleVars()`…); lo contrario, un clic en un agente
-  del mundo marca su fila.
+- TABLA DE AGENTES: hecha (05-12-2026), también señalar en el mundo el agente de una fila y, en el panel, las
+  variables de esos agentes para añadir columnas con un clic y los errores en su línea (una columna mala no apaga la
+  tabla) y el formato por columna (`| barra`, `| calor`, `| %`, `| 1 dec`); todo en la guía (5.4). Otras ideas: fila de resumen, buscador, ocultar o reordenar columnas desde la tabla; un clic en el mundo marca su fila.
 - Probar los controles en otros tamaños (un monitor estrecho con un número largo, un deslizador vertical).
 - Decidir si un día entra en el libro: como alternativa a las interfaces recreadas en JavaScript de
   `md/libro/animaciones.js`, las exportaciones serían NetLogo de verdad, pero pesan 7,4 MB cada una (unos 6 MB con `--sin-fuentes`).

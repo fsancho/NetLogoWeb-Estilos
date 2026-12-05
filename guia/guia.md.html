@@ -672,24 +672,30 @@ se activa «Tabla de agentes». Debajo se escribe:
 
 - **Agentes**: el conjunto, como en el código: `turtles`, `sheep`, `turtles with [edad > 6]`,
   `patches with [pcolor = green]`.
-- **Columnas**: una por línea, `título: expresión` o solo la expresión. Por ejemplo:
+- **Columnas**: una por línea, `título: expresión` o solo la expresión, y detrás, si se quiere, un formato (ver
+  más abajo). Por ejemplo:
 
 ```
 oveja: who
-energía: energia
+energía: energia | barra
 edad: edad
-vecinas: count other turtles in-radius 2
+vecinas: count other turtles in-radius 2 | calor
 sobre hierba: pcolor = green
 ```
 
 - **Decimales**: los de los números que no son enteros.
 
-![La nota de la derecha, como tabla de agentes, y su configuración en el panel](img/x-tabla-agentes.png width="100%")
+Debajo de las columnas salen las variables de esos agentes, en tres grupos: las **propias** del modelo (las de
+`turtles-own` o las de su raza), las **de NetLogo** (`who`, `color`, `xcor`…) y, para las tortugas, las **de su
+parcela** (`pcolor`…). Un clic en una la añade como columna; otro clic la quita. Las que ya son columna salen
+marcadas, y «todas» añade las propias que falten. Lo que se escribe se aplica al dejar de escribir.
+
+![La nota de la derecha, como tabla de agentes con barras y calor, y su configuración en el panel](img/x-tabla-agentes.png width="85%")
 
 La tabla se calcula dos veces por segundo mientras se ve, y sigue al modelo en marcha. Las filas van en el orden de
 `sort` (las tortugas, por `who`; las parcelas, de arriba abajo), así no bailan. Como en la salida como tabla, un clic
 en un título la ordena y el botón de la esquina la descarga en CSV. Una columna `color` o `pcolor` lleva una muestra
-del color. Si una expresión está mal, la tabla dice cuál y por qué, sin parar el modelo.
+del color.
 
 Un clic en una fila **señala el agente en el mundo**: un aro sobre la tortuga, o un marco sobre la parcela, que la
 sigue mientras el modelo corre. La fila queda marcada. Se quita con otro clic en la fila, con Esc, cuando el agente
@@ -698,13 +704,35 @@ del modelo.
 
 ![Un clic en la fila de la oveja 3: un aro la señala en el mundo](img/x-tabla-senalar.png width="60%")
 
+**El formato de una columna.** Va al final de su línea, tras una barra `|`, y puede llevar varios a la vez (por
+ejemplo, `energía: energia | barra 1 dec`):
+
+Formato | Qué hace
+--------|---------
+`barra` | Una barra detrás del número, más larga cuanto mayor es (desde 0 si no hay negativos)
+`calor` | El fondo de la celda, más intenso cuanto mayor es el número
+`%` | Un valor de 0 a 1, como porcentaje: 0,25 se ve «25 %» (el CSV lleva el 25)
+`1 dec`, `0 dec`… | Los decimales de esa columna, en vez de los de toda la tabla
+
+Las barras y el calor se miden con todas las filas, no solo con las que se ven. Una `|` dentro de una cadena de
+NetLogo, como en `(word "a | b")`, no es un formato.
+
+**Si algo está mal.** Una columna que no compila no apaga la tabla: en el panel, su línea se marca en rojo y debajo
+sale el error con su número de línea; la tabla sigue con las demás columnas y avisa arriba de la que falta. Igual con
+un formato que no existe. Si una columna falla al calcularse (una división por cero, por ejemplo), sale con «—» en
+sus celdas y el aviso dice por qué. Si lo que está mal son los agentes, el campo «Agentes» se pone en rojo, con el
+error debajo. Nada de esto para el modelo ni abre el diálogo de error de NetLogo.
+
+![Dos columnas mal: un formato que no existe y un nombre mal escrito. La tabla sigue con las demás](img/x-tabla-errores.png width="85%")
+
 !!! Note: Mirar la tabla no cambia el modelo
     Muchas expresiones de NetLogo usan números al azar (`of` recorre los agentes en orden aleatorio). La tabla usa el
     generador aparte que usan los monitores, así que una simulación con la misma semilla da lo mismo con la tabla que
     sin ella.
 
 En NetLogo de escritorio la nota muestra su propio texto: conviene escribir en ella qué es (por ejemplo, «Tabla de
-las ovejas: se ve en la página»). La configuración va en la nota `@interfaz`. El modelo `tabla.nlogox` lleva una.
+las ovejas: se ve en la página»). La configuración, con los formatos, va en la nota `@interfaz`. El modelo
+`tabla.nlogox` lleva una.
 
 ## Qué Markdown entiende la Información
 
@@ -744,10 +772,12 @@ Tecla | Dónde | Qué hace
 Ctrl+O | Página para abrir modelos | Abrir un modelo
 Ctrl+S | Página para abrir modelos | Guardar como…
 Alt+1, Alt+2, Alt+3 | En cualquier página | Consola, código, Información
-Esc | | Cerrar el cajón; salir del modo edición; terminar de editar la Información
+Esc | | Cerrar el cajón; salir del modo edición; terminar de editar la Información; quitar el aro de la tabla de agentes
 Flechas (Mayús: ×10) | Modo edición | Mover el control elegido
 Doble clic | Nombre de una pestaña | Cambiarlo
 Clic | Título o subtítulo, en modo edición | Cambiarlos
+Clic | Título de una columna de una tabla | Ordenarla (otro clic: al revés; otro: como venía)
+Clic | Fila de una tabla de agentes | Señalar el agente en el mundo (otro clic: dejarlo)
 Ctrl+B, I, E, K | Editor de la Información | Negrita, cursiva, código, enlace
 Ctrl+Z, Ctrl+Y | Editor de la Información | Deshacer, rehacer
 
