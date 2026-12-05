@@ -47,13 +47,19 @@ en el navegador al abrir la página.
   `tabla.nlogox`: ovejas que comen hierba, con la SALIDA COMO TABLA (en su nota `@interfaz`): el selector «vista»
   elige entre una foto de las 20 ovejas con más energía y un registro por tick (`estilizados/tabla.html`, como
   `graficas.html`; prueba `herramientas/pruebas/tabla.mjs`).
+  `libro-fuego.nlogox`: el fuego del libro, para enlazarlo bajo su interfaz viva (opción 1 de
+  `notas/para-el-libro.md`). Es `Temas/Conjuntos_de_Agentes/modelos/fuego.nlogox` del libro con `propaga` en la forma
+  habitual (`if not any? patches with [pcolor = red] [ stop ]`, botón «para siempre»: el `while` corre de un tirón en
+  NetLogo Web) y la Información en español. Su página: `publicados/libro-fuego.html` (ver `publicar.mjs`).
+- `publicados/` (no va en git): páginas publicadas con `herramientas/publicar.mjs`.
 - `exportados/`: las exportaciones tal cual salen de NetLogo. NO se tocan.
 - `estilo/`: lo propio.
   - `codice.css`: el aspecto del códice (papel, azul del códice, Palatino, versalitas).
   - `temas.js` (va detrás de `editor.js`): TEMAS, en la sección «Temas» del panel. Un tema es todo lo de «Aspecto»
     (familia, modo, acento, esquinas, letra, tamaño, densidad, sombras, colores propios, cabecera, botones, gráficas,
     bordes, versales, paleta del mundo, opciones de todas las gráficas) y, si se quiere, el logotipo; nada de la disposición ni de los ajustes de cada
-    control. Incluidos: Profesional, Oscuro, Minimal, Aula, Pizarra, Códice, Alto contraste, NetLogo y Consola. Los
+    control. Incluidos: Profesional, Oscuro, Minimal, Aula, Pizarra, Códice (el del libro: blanco, Palatino, títulos en
+    Playfair Display, `#1d3a5f` y la paleta de NetLogo), Papel, Alto contraste, NetLogo y Consola. Los
     propios («Guardar como tema…») van en el navegador (`nlw-temas`) y sirven para todos los modelos; cada uno se
     exporta a un `.json` y se importa (el formato de «Descargar el estilo», con `nombre`: un estilo descargado también
     se importa como tema). Un clic aplica el tema al modelo (sustituye su aspecto; «Deshacer» vuelve al de antes) y la
@@ -320,6 +326,12 @@ en el navegador al abrir la página.
   scripts que lleva (los saca de sus `data-estilo` y de su `data-filename`), más lo que le falte de lo añadido después
   (`familias.css`, `highcharts-more.js`, `graficas-mas.js`, `temas.js`). Tras cambiar algo de `estilo/`, para todas
   las del editor: `node herramientas/pruebas/todas.mjs --rehacer` (o una a una).
+- `herramientas/publicar.mjs <abrir.html> <modelo.nlogox> <salida.html> [--tema <nombre>] [--titulo …] [--subtitulo …]
+  [--sin-ticks] [--incrustada] [--consola] [--sin-info] [--codigo lectura|oculto] [--nlogox <salida.nlogox>] [--captura <f.png>]`:
+  «Publicar» sin el panel (abre el modelo en `abrir.html`, le pone un tema incluido y la cabecera, y guarda
+  `nlwAbrir.pagina()`). La del libro:
+
+      node herramientas/publicar.mjs estilizados/abrir.html modelos/libro-fuego.nlogox publicados/libro-fuego.html --tema Códice --titulo "Propagación de fuego" --subtitulo "NetLogo. Una herramienta de modelado · Conjuntos de agentes" --sin-ticks
 - `herramientas/pruebas/`: las PRUEBAS. `node herramientas/pruebas/todas.mjs` las pasa todas (de tres en tres, unos
   minutos; `--lista` da sus nombres, y se pueden pedir solo algunas: `todas.mjs graficas temas`). Marca «MIRAR» las
   que fallan, lanzan excepciones o errores en la consola, o dicen «errores: N». Que no se marque no garantiza que los

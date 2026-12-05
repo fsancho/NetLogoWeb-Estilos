@@ -280,7 +280,7 @@
     // con el acento de fondo, el deslizador de la velocidad en blanco (su parte llena es del color del acento)
     '.nlw-cab-acento .model-speed-slider-interface{background:rgba(255,255,255,.3) !important}',
     '.nlw-cab-acento .model-speed-slider-interface > .netlogo-slider-bar-fill{background:#fff !important}',
-    '.nlw-cab-titulo{font:600 calc(17px * var(--pro-escala, 1)) var(--pro-letra);letter-spacing:-.01em;color:var(--pro-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.nlw-cab-titulo{font:600 calc(17px * var(--pro-escala, 1)) var(--pro-letra-titulos, var(--pro-letra));letter-spacing:-.01em;color:var(--pro-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.nlw-cab-sub{font:400 calc(12.5px * var(--pro-escala, 1)) var(--pro-letra);color:var(--pro-texto-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.nlw-cab-sub.nlw-vacio{font-style:italic;opacity:.7}',
     '.nlw-editando .nlw-cab-titulo,.nlw-editando .nlw-cab-sub{cursor:text;border-radius:4px;outline:1.5px dashed transparent;outline-offset:2px}',

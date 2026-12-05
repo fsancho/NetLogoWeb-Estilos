@@ -1,5 +1,7 @@
 # Las páginas generadas: se rehacen con herramientas/rehacer.mjs (o estilizar.mjs) desde exportados/, estilo/ y modelos/.
 estilizados/
+# Las páginas publicadas: se rehacen con herramientas/publicar.mjs.
+publicados/
 __pycache__/
 node_modules/
 *.log

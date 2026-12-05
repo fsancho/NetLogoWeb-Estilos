@@ -40,8 +40,22 @@
   var LETRAS = {
     sistema: '"Segoe UI", Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
     serif: 'Charter, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
-    mono: '"Cascadia Mono", "JetBrains Mono", Consolas, Menlo, monospace'
+    mono: '"Cascadia Mono", "JetBrains Mono", Consolas, Menlo, monospace',
+    // la del libro (md/newsmag2.css del códice): Palatino en el texto y "Playfair Display" en los títulos
+    codice: 'Palatino, "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif'
   };
+  // la letra de los títulos (cabecera): solo la del códice es distinta; Playfair Display se pide a Google Fonts, como
+  // hace el libro (sin conexión, queda la de reserva)
+  var TITULOS = { codice: '"Playfair Display", ' + LETRAS.codice };
+  function letraTitulos(k) {
+    if (TITULOS[k] && !document.getElementById('nlw-letra-titulos')) {
+      var l = document.createElement('link');
+      l.id = 'nlw-letra-titulos'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap';
+      document.head.appendChild(l);
+    }
+    document.documentElement.style.setProperty('--pro-letra-titulos', TITULOS[k] || 'var(--pro-letra)');
+  }
   var ACENTOS = ['#2563eb', '#7c3aed', '#0d9488', '#16a34a', '#ea580c', '#e11d48', '#475569'];
   var PALETAS = {
     pro: window.PALETA_MUNDO ? JSON.parse(JSON.stringify(window.PALETA_MUNDO)) : {},
@@ -50,10 +64,11 @@
     netlogo: {}
   };
   var POR_DEFECTO = { familia: 'tarjetas', modo: 'claro', acento: '#2563eb', radio: 8, letra: 'sistema', tamano: 100, densidad: 'normal', sombras: true, paleta: 'pro',
-    fondo: '', panel: '', texto: '', cabecera: 'panel', botones: 'contorno', bordes: true, versales: true,
+    fondo: '', panel: '', texto: '', parado: '', activo: '', cabecera: 'panel', botones: 'contorno', bordes: true, versales: true,
     graficas: (window.ESTILO_GRAFICAS || {}).area === false ? 'lineas' : 'areas',
     grafs: '' };   // grafs: las opciones de TODAS las gráficas (graficas-mas.js), un objeto; '' = ninguna
-  var COLORES = [['fondo', 'Fondo'], ['panel', 'Paneles'], ['texto', 'Texto']];
+  var COLORES = [['fondo', 'Fondo'], ['panel', 'Paneles'], ['texto', 'Texto'], ['parado', 'Para siempre'], ['activo', 'En marcha']];
+  // parado: un botón «para siempre» parado (sin él, el acento); activo: uno en marcha (sin él, rojo)
   // FAMILIAS de controles (familias.css): cambian forma y relleno de todos los controles. Clase nlw-fam-<k> en <html>
   // (tarjetas, la de pro.css, sin clase). La muestra: un botón y un deslizador en pequeño (SVG de 64 × 40).
   var A = 'style="fill:var(--pro-acento)"', AS = 'style="stroke:var(--pro-acento)"';
@@ -104,6 +119,11 @@
     if (a.modo === 'oscuro') { Object.keys(OSCURO).forEach(function (k) { raiz.setProperty(k, OSCURO[k]); }); }
     // colores propios, encima de los del modo: los matices (bordes, campos, textos secundarios) salen de ellos
     if (a.fondo) { raiz.setProperty('--pro-fondo', a.fondo); }
+    if (a.activo) { raiz.setProperty('--pro-activo', a.activo); } else { raiz.removeProperty('--pro-activo'); }
+    // el «para siempre» parado: con un color claro, el texto y el icono van oscuros (clase nlw-parado-claro)
+    if (a.parado) { raiz.setProperty('--pro-parado', a.parado); } else { raiz.removeProperty('--pro-parado'); }
+    clases.toggle('nlw-parado', !!a.parado);
+    clases.toggle('nlw-parado-claro', !!a.parado && !oscuro(a.parado));
     if (a.panel) {
       raiz.setProperty('--pro-panel', a.panel); raiz.setProperty('--pro-campo', a.panel);
       [['--pro-hover', 4], ['--pro-campo-2', 7], ['--pro-borde', 12], ['--pro-pista', 12], ['--pro-borde-fuerte', 20]]
@@ -133,6 +153,7 @@
     raiz.setProperty('--widget-inner-radius', Math.max(0, a.radio - 2) + 'px');
     // la consola, con la letra del sistema, va en monoespaciada (también la cabecera y los marcos)
     raiz.setProperty('--pro-letra', a.familia === 'consola' && a.letra === 'sistema' ? LETRAS.mono : (LETRAS[a.letra] || LETRAS.sistema));
+    letraTitulos(a.letra);
     ponerEscala(a.tamano);
     ponerDensidad(a.densidad);
     pintarAjustes();
@@ -1543,6 +1564,13 @@
     '.nlw-quitar-color{border:0;background:none;color:var(--pro-texto-3);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}',
     '.nlw-quitar-color:hover{color:var(--pro-activo)}',
     // «Más opciones»: botones, bordes y rótulos
+    'html.nlw-parado .netlogo-forever-button:not(.netlogo-active):not(.netlogo-disabled){background:var(--pro-parado) !important;',
+    ' border-color:color-mix(in srgb, var(--pro-parado) 62%, var(--pro-acento)) !important}',
+    'html.nlw-parado .netlogo-forever-button:not(.netlogo-active):not(.netlogo-disabled):hover{',
+    ' background:color-mix(in srgb, var(--pro-parado) 85%, var(--pro-acento)) !important}',
+    'html.nlw-parado-claro .netlogo-forever-button:not(.netlogo-active):not(.netlogo-disabled),',
+    'html.nlw-parado-claro .netlogo-forever-button:not(.netlogo-active):not(.netlogo-disabled) .netlogo-label{color:var(--pro-texto) !important}',
+    'html.nlw-parado-claro .netlogo-forever-button:not(.netlogo-active):not(.netlogo-disabled) .netlogo-forever-icon{filter:none;opacity:.7}',
     '.nlw-botones-relleno .netlogo-button.netlogo-command:not(.netlogo-forever-button):not(.netlogo-disabled){',
     ' background:var(--pro-acento) !important;color:#fff !important;border-color:transparent !important}',
     '.nlw-botones-relleno .netlogo-button.netlogo-command:not(.netlogo-forever-button):not(.netlogo-disabled):hover{background:var(--pro-acento-hover) !important}',
@@ -1642,7 +1670,7 @@
       }).join('') + '<input type="color" value="' + a.acento + '" title="Otro color"></div></div>' +
       '<div class="nlw-fila"><span>Esquinas</span><input type="range" min="0" max="16" step="1" value="' + a.radio + '" data-clave="radio"></div>' +
       '<div class="nlw-fila"><span>Letra</span><select data-clave="letra">' +
-      [['sistema', 'Sistema'], ['serif', 'Con serifa'], ['mono', 'Monoespaciada']].map(function (o) {
+      [['sistema', 'Sistema'], ['serif', 'Con serifa'], ['codice', 'Del códice'], ['mono', 'Monoespaciada']].map(function (o) {
         return '<option value="' + o[0] + '"' + (o[0] === a.letra ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select></div>' +
       '<div class="nlw-fila"><span>Tamaño de letra</span><span class="nlw-tam"><input type="range" min="85" max="125" step="5" value="' +

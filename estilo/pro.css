@@ -109,7 +109,7 @@ body { background: var(--pro-fondo); color: var(--pro-texto); font-family: var(-
 .netlogo-forever-button { border: 1px solid transparent !important; }
 .netlogo-forever-button:not(.netlogo-disabled):hover { background: var(--pro-acento-hover) !important; }
 .netlogo-forever-button.netlogo-active, .netlogo-forever-button.netlogo-active:hover {
-  background: var(--pro-activo) !important; box-shadow: 0 0 0 3px rgba(220, 38, 38, .18); }
+  background: var(--pro-activo) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pro-activo) 18%, transparent); }
 .netlogo-button.netlogo-disabled { background: var(--color-widget-button-disabled) !important;
   color: var(--color-widget-button-disabled-text) !important; border: 1px dashed var(--pro-borde-fuerte) !important;
   box-shadow: none; }
