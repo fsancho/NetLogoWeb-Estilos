@@ -164,6 +164,12 @@ dentro del modelo. Arriba se escribe; debajo se ve el resultado. «Hecho» termi
 Atajos del editor: **Ctrl+B** negrita, **Ctrl+I** cursiva, **Ctrl+E** código, **Ctrl+K** enlace, **Ctrl+Z / Ctrl+Y**
 deshacer y rehacer. El botón «?» abre una chuleta. Está en la sección [Qué Markdown entiende la Información].
 
+!!! Warning: Las imágenes propias no se ven en NetLogo de escritorio
+    Las imágenes que se eligen, se pegan o se arrastran van dentro del `.nlogox`, y la página las muestra siempre.
+    NetLogo de escritorio abre el modelo sin problemas, pero en su Información pone en su lugar el icono de una
+    imagen que no encuentra. Si el modelo se va a usar también en NetLogo de escritorio, es mejor enlazar imágenes
+    publicadas en la web, `![texto](https://…)`.
+
 ## Guardar
 
 El botón de guardar de la cabecera (o **Ctrl+S**) graba un `.nlogox` con el modelo y todo lo personalizado. En Chrome y
@@ -676,8 +682,10 @@ Letra grande
 Tamaño
 :   Una página pesa unos 6 MB, casi todo el motor de NetLogo Web. Se abre sin conexión.
 
-Por probar
-:   Abrir en NetLogo de escritorio una Información con imágenes propias (van como `data:` dentro del texto).
+Imágenes en NetLogo de escritorio
+:   Las imágenes propias de la Información (elegidas, pegadas o arrastradas) solo se ven en la página. NetLogo de
+    escritorio abre el modelo, pero en su lugar pone el icono de una imagen que no encuentra. Las enlazadas con
+    `https://` se ven en los dos.
 
 # Para quien prepara las páginas
 

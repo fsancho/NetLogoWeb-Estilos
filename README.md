@@ -385,13 +385,17 @@ dos como `LICENSE.txt` y `AVISOS.txt`.
   también el logotipo como icono de la pestaña.
 - Editor: hechos (04-12-2026) los ajustes de cada control. Falta que funcione también con el tema del códice. Un
   control oculto deja su hueco (en una columna o una barra, también: no se recoloca lo demás). Comprobado por el autor (05-12-2026): NetLogo 7 de escritorio abre todos los modelos de `modelos/`
-  (8 con la nota `@interfaz`). Falta abrir en él `fuego-escritorio.nlogox` (controles creados desde la página e imagen en la Información).
+  (8 con la nota `@interfaz`). También `fuego-escritorio.nlogox` (05-12-2026): se abre y los controles creados desde la página funcionan, pero
+  la imagen propia de la Información sale ROTA (icono de imagen no encontrada): NetLogo de escritorio no muestra
+  imágenes `data:`. Lo dice la guía. Idea: guardar la imagen como fichero aparte, junto al modelo, si NetLogo de
+  escritorio la encuentra así (por comprobar; la página no puede leer ficheros locales).
 - Paneles (`paneles.js`, 04-12-2026): hechos los cajones, la chincheta, el error que abre el código y la
-  Información editable con su barra de Markdown e imágenes propias. Falta: ver qué hace NetLogo de escritorio con
-  una Información con imágenes `data:` (¿las muestra, o deja el texto?). Idea: que la consola recuerde sus órdenes
+  Información editable con su barra de Markdown e imágenes propias. NetLogo de escritorio NO muestra las imágenes
+  `data:` (sale el icono de imagen rota; comprobado por el autor el 05-12-2026). Idea: que la consola recuerde sus órdenes
   entre visitas.
-- Controles nuevos: comprobar en NetLogo de escritorio un `.nlogox` con controles añadidos (salen de
-  `session.getNlogo()`, con el formato de NetLogo Web 7.0.0-beta0). Los diálogos de NetLogo Web están en inglés.
+- Controles nuevos: NetLogo de escritorio abre un `.nlogox` con controles añadidos desde la página (salen de
+  `session.getNlogo()`, con el formato de NetLogo Web 7.0.0-beta0) y funcionan (`fuego-escritorio.nlogox`, comprobado
+  por el autor el 05-12-2026). Los diálogos de NetLogo Web están en inglés.
 - Probar los controles en otros tamaños (un monitor estrecho con un número largo, un deslizador vertical).
 - Decidir si un día entra en el libro: como alternativa a las interfaces recreadas en JavaScript de
   `md/libro/animaciones.js`, las exportaciones serían NetLogo de verdad, pero pesan 7,4 MB cada una (unos 6 MB con `--sin-fuentes`).

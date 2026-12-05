@@ -511,7 +511,7 @@ Ver «Pendiente» en el README. En resumen:
   avanzado del editor («Más opciones»), que va en el `.nlogox`;
 - hecho el 04-12-2026: ajustes por control en el editor, salida con Markdown, los paneles de abajo como cajones
   (`paneles.js`, opción «encima con chincheta» elegida por el autor) y la Información editable con barra de
-  Markdown e imágenes propias. Comprobado por el autor (05-12-2026): NetLogo de escritorio abre todos los de `modelos/` (8 con `@interfaz`). Falta: que el autor abra en él `modelos/fuego-escritorio.nlogox` (controles creados desde la página e imagen `data:` en la Información; lo rehace `herramientas/escritorio.mjs`); el editor con el tema del códice;
+  Markdown e imágenes propias. Comprobado por el autor (05-12-2026): NetLogo de escritorio abre todos los de `modelos/` (8 con `@interfaz`). `modelos/fuego-escritorio.nlogox` (lo rehace `herramientas/escritorio.mjs`) también se abre y sus controles creados desde la página funcionan, pero la imagen `data:` de la Información sale ROTA en NetLogo de escritorio (lo dice la guía). Falta: el editor con el tema del códice;
 - hecho el 04-12-2026: el panel de personalizar por secciones plegables y con iconos (nombre al pasar el ratón);
 - hecho el 04-12-2026: las familias de controles (`familias.css`), los temas (`temas.js`) y las gráficas
   enriquecidas (`graficas-mas.js`, modelo `graficas`: apiladas, cruz, último valor, media móvil, banda, ventana, escala
