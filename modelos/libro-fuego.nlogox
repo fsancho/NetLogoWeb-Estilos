@@ -31,9 +31,7 @@ Analiza cómo influye la densidad de madera seca del terreno en la propagación 
 - **%-seco**: la densidad de madera seca.
 - **prepara-terreno**: reparte la madera seca al azar y enciende el patch (0, 0).
 - **propaga** (botón «para siempre»): en cada vuelta, los patches ardiendo propagan el fuego a sus vecinos con madera seca y se apagan; se detiene solo cuando ya no queda fuego.
-- **% madera seca quemada**: el porcentaje de patches quemados.
-
-El código es el del texto, salvo `propaga`: allí el bucle es un `while` dentro del procedimiento; aquí, como se suele hacer en NetLogo, cada llamada da una vuelta, `if … [ stop ]` la detiene cuando no queda fuego y el botón «para siempre» la repite. Así se ve avanzar el fuego también en NetLogo Web, que ejecuta un `while` de una sola vez.</info>
+- **% madera seca quemada**: el porcentaje de patches quemados.</info>
   <turtleShapes>
     <shape name="default" rotatable="true" editableColorIndex="0">
       <polygon color="-1920102913" filled="true" marked="true">

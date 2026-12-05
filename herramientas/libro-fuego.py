@@ -6,7 +6,8 @@ Luego, la página: node herramientas/publicar.mjs … (ver README, «herramienta
 Toma Temas/Conjuntos_de_Agentes/modelos/fuego.nlogox del libro y le cambia la Información (allí es la plantilla en
 inglés) por una en español. Si el modelo aún tuviera propaga con el «while» del texto, lo pasa a la forma habitual
 (decidido con el autor el 05-12-2026: «if … [ stop ]» y botón «para siempre»; el «while», en NetLogo Web, corre de un
-tirón sin que se vea el fuego avanzar). Desde el 05-12-2026 el del libro ya lo trae así.
+tirón sin que se vea el fuego avanzar). Desde el 05-12-2026 el del libro ya lo trae así, y el texto del capítulo
+también: la Información ya no dice que propaga difiere del texto.
 """
 import re, sys
 
@@ -41,9 +42,7 @@ Analiza cómo influye la densidad de madera seca del terreno en la propagación 
 - **%-seco**: la densidad de madera seca.
 - **prepara-terreno**: reparte la madera seca al azar y enciende el patch (0, 0).
 - **propaga** (botón «para siempre»): en cada vuelta, los patches ardiendo propagan el fuego a sus vecinos con madera seca y se apagan; se detiene solo cuando ya no queda fuego.
-- **% madera seca quemada**: el porcentaje de patches quemados.
-
-El código es el del texto, salvo `propaga`: allí el bucle es un `while` dentro del procedimiento; aquí, como se suele hacer en NetLogo, cada llamada da una vuelta, `if … [ stop ]` la detiene cuando no queda fuego y el botón «para siempre» la repite. Así se ve avanzar el fuego también en NetLogo Web, que ejecuta un `while` de una sola vez.</info>'''
+- **% madera seca quemada**: el porcentaje de patches quemados.</info>'''
 s = re.sub(r'<info>.*?</info>', lambda m: info, s, flags=re.S)
 assert s.count('<info>') == 1
 open('modelos/libro-fuego.nlogox', 'w', encoding='utf-8', newline='').write(s)
