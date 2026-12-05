@@ -136,10 +136,86 @@ mira('7 la nota ya no lo lleva', nota === false, nota);
 // solo Markdown (como antes de la tabla): el título, en Markdown; las líneas | quedan como texto, sin tabla ni botón
 await ev(`(() => { const w = session.widgetController.widgets().find(x => x.type === 'output'); nlwEditor.ponerAjuste(w, 'md', true); return 1; })()`); await espera(700);
 const soloMd = await ev(`(() => { const d = document.querySelector('.nlw-md'); return d ? { h2: d.querySelector('h2') && d.querySelector('h2').textContent, tablas: d.querySelectorAll('table.nlw-tabla').length,
-  barra: !!document.querySelector('.nlw-tbar'), clase: d.classList.contains('nlw-md-t') } : null; })()`);
+  barra: !!document.querySelector('.netlogo-output-widget .nlw-tbar'), clase: d.classList.contains('nlw-md-t') } : null; })()`);
 mira('7 solo Markdown: título, sin tabla interactiva ni botón', soloMd && soloMd.h2 === 'Resumen' && soloMd.tablas === 0 && !soloMd.barra && !soloMd.clase, soloMd);
 await ev(`(() => { const w = session.widgetController.widgets().find(x => x.type === 'output'); nlwEditor.ponerAjuste(w, 'md', null); nlwEditor.ponerAjuste(w, 'tabla', true); return 1; })()`); await espera(500);
 mira('7 y vuelve a ponerse', (await estado()).tablas === 2);
+
+// 8. la tabla de agentes: una nota (textBox:#0 en la nota @interfaz) con todas las ovejas
+const nota8 = `session.widgetController.widgets().find(x => x.type === 'textBox')`;
+const ag = () => ev(`(() => {
+  const w = ${nota8}, el = document.getElementById('netlogo-textBox-' + w.id), d = el && el.querySelector('.nlw-md');
+  const t = d && d.querySelector('table.nlw-tabla'), err = d && d.querySelector('.nlw-ag-error');
+  return { div: !!d, n: d && d.querySelector('.nlw-ag-n') ? d.querySelector('.nlw-ag-n').textContent : null, aviso: err ? err.textContent : null,
+    cab: t ? [...t.tHead.rows[0].cells].map(c => c.textContent.replace(/[▲▼]/g, '')) : null, filas: t ? t.tBodies[0].rows.length : 0,
+    col0: t ? [...t.tBodies[0].rows].slice(0, 6).map(r => r.cells[0].textContent) : null,
+    muestras: d ? d.querySelectorAll('.nlw-ag-color').length : 0, textoNota: el && getComputedStyle(el).color };
+})()`);
+await ev(`session.run('observer', 'set vista "las ovejas, ahora" random-seed 11 prepara repeat 4 [ paso ]'), 1`); await espera(1300);
+let g = await ag();
+const ovejas = await ev(`world.turtles().size()`);
+mira('8 la nota es una tabla de agentes (su texto, transparente)', g.div && g.filas === ovejas && g.n === ovejas + ' agentes' && /rgba\(0, 0, 0, 0\)|transparent/.test(g.textoNota), g);
+mira('8 columnas con su título', JSON.stringify(g.cab) === JSON.stringify(['oveja', 'energía', 'edad', 'vecinas', 'sobre hierba']), g.cab);
+mira('8 en orden de who (sort), sin bailar', g.col0.every((v, i) => i === 0 || +g.col0[i - 1] < +v), g.col0.join(' '));
+// sigue al modelo: un tick más y cambia el número
+await ev(`session.run('observer', 'repeat 3 [ paso ]'), 1`); await espera(1300);
+g = await ag();
+const ovejas2 = await ev(`world.turtles().size()`);
+mira('8 se actualiza sola (' + ovejas + ' → ' + ovejas2 + ' ovejas)', g.filas === ovejas2, g.n);
+// ordenar por energía, de mayor a menor (dos clics), y sigue ordenada al actualizarse
+const thAg = j => ev(`document.querySelectorAll('#netlogo-textBox-' + ${nota8}.id + ' .nlw-md th')[${j}].click(), 1`);
+await thAg(1); await thAg(1); await espera(200);
+await ev(`session.run('observer', 'paso'), 1`); await espera(1300);
+const en = await ev(`[...document.querySelectorAll('#netlogo-textBox-' + ${nota8}.id + ' .nlw-md tbody tr')].map(r => +r.cells[1].textContent)`);
+mira('8 ordenada por energía (de mayor a menor) tras actualizarse', en.length > 5 && en.every((v, i) => i === 0 || en[i - 1] >= v), en.slice(0, 12).join(' '));
+await foto('tabla-3-agentes.png');
+// otro conjunto y una columna de color: patches, con muestra de su color
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'patches with [pxcor = 0]', cols: 'pycor\\ncolor: pcolor', dec: 0 }); return 1; })()`); await espera(1200);
+g = await ag();
+mira('8 patches con su color: 41 filas y 41 muestras, sin el orden de antes (sort: de arriba abajo)', g.filas === 41 && g.muestras === 41 && g.n === '41 agentes' && g.col0[0] === '20' && g.col0[1] === '19', g);
+// errores: un nombre que no existe (dice qué columna) y unos agentes que no son agentes
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'turtles', cols: 'who\\nmal: energiaa' }); return 1; })()`); await espera(1200);
+g = await ag();
+mira('8 error de una columna, dicho', /Columna «mal»/.test(g.aviso || '') && /ENERGIAA/i.test(g.aviso || ''), g.aviso);
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'count turtles', cols: 'who' }); return 1; })()`); await espera(1200);
+g = await ag();
+mira('8 «agentes» que no lo son: lo dice, sin diálogo', /^Agentes:/.test(g.aviso || '') && !(await ev(`!!document.querySelector('.alert-dialog') && getComputedStyle(document.querySelector('.alert-dialog')).display !== 'none'`)), g.aviso);
+// el panel: elegir la nota y cambiar los agentes desde su campo
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'turtles', cols: 'who\\nedad: edad', dec: 1 }); return 1; })()`); await espera(600);
+const panel = await ev(`(async () => {
+  const s = ms => new Promise(r => setTimeout(r, ms));
+  document.querySelector('.nlw-boton').click(); await s(300);
+  nlwEditor.elegir(${nota8}); await s(300);
+  const sec = [...document.querySelectorAll('.nlw-sec-cab')].find(b => /Control elegido/.test(b.textContent));
+  if (sec && sec.getAttribute('aria-expanded') === 'false') { sec.click(); await s(200); }
+  const de = document.querySelector('.nlw-ag [data-ag=de]'), cols = document.querySelector('.nlw-ag [data-ag=cols]');
+  const antes = { de: de && de.value, cols: cols && cols.value };
+  if (de) { de.value = 'turtles with [edad > 6]'; de.dispatchEvent(new Event('change', { bubbles: true })); }
+  await s(700);
+  return antes;
+})()`);
+mira('8 el panel muestra la configuración', panel.de === 'turtles' && panel.cols === 'who\nedad: edad', panel);
+g = await ag();
+const mayores = await ev(`world.turtles().toArray().filter(t => t.getVariable('edad') > 6).length`);
+mira('8 cambiar los agentes en el panel cambia la tabla', g.filas === mayores, g.filas + ' / ' + mayores);
+await foto('tabla-4-agentes-panel.png');
+await ev(`document.querySelector('.nlw-cab [data-accion=cerrar], .nlw-cerrar') ? document.querySelector('.nlw-cab [data-accion=cerrar], .nlw-cerrar').click() : document.querySelector('.nlw-boton').click(), 1`); await espera(400);
+
+// 9. mirar la tabla NO cambia el modelo: la misma semilla, paso a paso (dejando que la tabla se calcule entre paso y
+// paso), da lo mismo con la tabla que sin ella. Sin rng.withAux, «of» gastaría números al azar del modelo.
+const corrida = async () => {
+  await ev(`session.run('observer', 'random-seed 99 prepara'), 1`); await espera(600);
+  for (let i = 0; i < 12; i++) { await ev(`session.run('observer', 'paso'), 1`); await espera(560); }
+  return ev(`(() => { const ts = world.turtles().toArray(); return ts.length + ' ovejas · energía ' + ts.reduce((s, t) => s + t.getVariable('energia'), 0).toFixed(1) + ' · hierba ' + world.patches().toArray().filter(p => p.getVariable('pcolor') === 55).length; })()`);
+};
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', { de: 'turtles', cols: 'who\\nenergía: energia\\nal azar: random 100' }); return 1; })()`); await espera(500);
+const conTabla = await corrida();
+const vecesCalculada = await ev(`document.querySelector('#netlogo-textBox-' + ${nota8}.id + ' .nlw-ag-n') ? 1 : 0`);
+await ev(`(() => { const w = ${nota8}; nlwEditor.ponerAjuste(w, 'agentes', null); return 1; })()`); await espera(500);
+const sinTabla = await corrida();
+mira('9 con la tabla (y una columna con random) el modelo da lo mismo que sin ella', conTabla === sinTabla && vecesCalculada === 1, conTabla + ' | ' + sinTabla);
+g = await ag();
+mira('9 sin el ajuste, la nota vuelve a ser texto', !g.div && !/rgba\(0, 0, 0, 0\)/.test(g.textoNota), g);
 
 console.log(fallos ? 'MIRAR: ' + fallos + ' fallos' : 'todo bien');
 await fin(fallos ? 1 : 0);

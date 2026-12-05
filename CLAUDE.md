@@ -372,7 +372,15 @@ cada carpeta, cómo se usa y qué se puede cambiar con qué: [README.md](README.
   (si no, `pintarSalida()` rehace). Orden en `o.orden {b, col, dir}`. `MAX_FILAS` 1000 a la vista; el CSV
   (`csvTabla`, con BOM), todas. Clase `nlw-md-t`: sin relleno arriba, para que el título fijo (`sticky`) no deje un
   hueco. Botón `.nlw-tbar` en el control (al pasar el ratón). Modelo `tabla.nlogox`; prueba `pruebas/tabla.mjs`.
-- Evaluar un reporter desde la página (para una tabla de agentes, aún no hecha):
+- Tabla de agentes (ajuste `agentes = {de, cols, dec}` de una NOTA o de la salida; manda sobre `tabla`/`md`):
+  `modoDe(w, a)` da 'a'; `compilarAgentes(o)` compila una vez `map [ nlw-agente -> [ (list (e1) (e2) …) ] of
+  nlw-agente ] sort (de)` (sort: filas en orden fijo) y, si falla, dice qué: primero `[ 0 ] of (de)` (¿son agentes?),
+  luego cada columna. `pintarAgentes(o)` cada 500 ms si el control se ve (`offsetParent`), solo repinta si cambia
+  la huella de los datos; usa `tablaHTML` (bloque 1; el 0 es «N agentes»). Una nota es un `<pre>` con su texto
+  directo: se pone `color: transparent` y el `div.nlw-md` dentro. Columna `color`/`pcolor` → muestra (`rgbDe` con
+  `colorToRGB`). Prueba: secciones 8 y 9 de `pruebas/tabla.mjs` (la 9: la misma semilla, paso a paso con la tabla
+  calculándose, da lo mismo que sin ella). La salida de una prueba no debe llevar `"error":` (todas.mjs lo toma por fallo).
+- Evaluar un reporter desde la página:
   `session.compiler.compileReporter(expr)` → `{success, result}`; `result` es una EXPRESIÓN (`return ( … );`) y va
   envuelta en `ProcedurePrims.rng.withAux(function () { … })` como los monitores, o `of`/`ask` gastan números al azar
   del modelo y cambian sus resultados. Ver «Pendiente» del README (tiempos medidos).

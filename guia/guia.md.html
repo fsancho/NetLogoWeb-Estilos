@@ -20,7 +20,7 @@ misma página:
   mundo también se puede ocultar o dejar sin dibujar.
 - **Disposición.** Mover y redimensionar controles, y agruparlos en pestañas, desplegables, columnas y barras.
 - **Controles.** Otros aspectos para algunos controles (rueda, indicador, mini-gráfica…) y ajustes de uno solo,
-  como una salida que se ve como tabla.
+  como una salida que se ve como tabla o una tabla viva de los agentes.
   También se pueden crear, editar y quitar controles de NetLogo.
 - **Gráficas.** Cruz de lectura, último valor, media móvil, bandas, series acumulada y de diferencias, anotaciones y
   zoom. También vistas de resumen: tarta, indicador, radar, cajas y burbujas.
@@ -310,6 +310,8 @@ Botón | **Icono** | Un icono según su nombre (preparar, paso, para siempre…)
 - **Markdown**: solo en una salida (`output`). Lo que el modelo escribe se interpreta como Markdown.
 - **Tabla**: solo en una salida. Las líneas que empiezan por `|` se ven como una tabla que se ordena y se descarga
   (ver la sección [La salida como tabla]).
+- **Tabla de agentes**: en una nota o en la salida. Una tabla viva de unos agentes, sin escribir código (ver la
+  sección [La tabla de agentes]).
 
 ![El monitor «% quemada» con su propio acento y fondo, y el botón «propaga» con otro acento. «Quitar los ajustes de este control» los borra](img/p-ajustes-panel.png width="100%")
 
@@ -661,6 +663,41 @@ mete como filas). Una línea en blanco, o de texto, empieza otra tabla.
 !!! Tip: En NetLogo de escritorio se ve el mismo texto
     El modelo solo usa `output-print`: en NetLogo de escritorio, la salida muestra las mismas líneas, con las
     columnas separadas por barras. El modelo `tabla.nlogox` lo usa de las dos maneras (el selector «vista»).
+
+## La tabla de agentes
+
+Una **nota** (o la salida) puede ser una tabla viva de unos agentes, sin tocar el código: una fila por agente y una
+columna por expresión de NetLogo, como un inspector de todos a la vez. Se elige el control y, en «Solo este control»,
+se activa «Tabla de agentes». Debajo se escribe:
+
+- **Agentes**: el conjunto, como en el código: `turtles`, `sheep`, `turtles with [edad > 6]`,
+  `patches with [pcolor = green]`.
+- **Columnas**: una por línea, `título: expresión` o solo la expresión. Por ejemplo:
+
+```
+oveja: who
+energía: energia
+edad: edad
+vecinas: count other turtles in-radius 2
+sobre hierba: pcolor = green
+```
+
+- **Decimales**: los de los números que no son enteros.
+
+![La nota de la derecha, como tabla de agentes, y su configuración en el panel](img/x-tabla-agentes.png width="100%")
+
+La tabla se calcula dos veces por segundo mientras se ve, y sigue al modelo en marcha. Las filas van en el orden de
+`sort` (las tortugas, por `who`; las parcelas, de arriba abajo), así no bailan. Como en la salida como tabla, un clic
+en un título la ordena y el botón de la esquina la descarga en CSV. Una columna `color` o `pcolor` lleva una muestra
+del color. Si una expresión está mal, la tabla dice cuál y por qué, sin parar el modelo.
+
+!!! Note: Mirar la tabla no cambia el modelo
+    Muchas expresiones de NetLogo usan números al azar (`of` recorre los agentes en orden aleatorio). La tabla usa el
+    generador aparte que usan los monitores, así que una simulación con la misma semilla da lo mismo con la tabla que
+    sin ella.
+
+En NetLogo de escritorio la nota muestra su propio texto: conviene escribir en ella qué es (por ejemplo, «Tabla de
+las ovejas: se ve en la página»). La configuración va en la nota `@interfaz`. El modelo `tabla.nlogox` lleva una.
 
 ## Qué Markdown entiende la Información
 

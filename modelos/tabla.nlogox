@@ -61,8 +61,11 @@ end
     <monitor x="320" precision="0" y="75" height="50" fontSize="11" width="130" display="ovejas">count turtles</monitor>
     <plot x="20" y="135" width="430" height="200" display="Población" xAxis="tiempo" yAxis="" xMin="0.0" xMax="10.0" yMin="0.0" yMax="10.0" autoPlotX="true" autoPlotY="true" legend="true"><setup></setup><update></update><pen display="ovejas" color="-13345367" interval="1.0" mode="0" legend="true"><setup></setup><update>plot count turtles</update></pen><pen display="hierba / 10" color="-10899396" interval="1.0" mode="0" legend="true"><setup></setup><update>plot count patches with [pcolor = green] / 10</update></pen></plot>
     <output x="20" y="345" height="300" fontSize="12" width="430"></output>
-    <note x="470" y="430" backgroundDark="0" fontSize="9" width="410" markdown="false" height="40" textColorDark="-1" textColorLight="-8355712" backgroundLight="0">@interfaz
-{"v":1,"contenedores":[],"estilo":{},"controles":{"output:#0":{"tabla":true}}}</note>
+    <note x="470" y="430" backgroundDark="0" fontSize="11" width="410" markdown="false" height="215" textColorDark="-1" textColorLight="-16777216" backgroundLight="0">Tabla de las ovejas.
+
+En NetLogo Web con estilo, aquí se ve una tabla viva de todas las ovejas (oveja, energía, edad, vecinas, sobre hierba), que se ordena con un clic. En NetLogo de escritorio, solo este texto.</note>
+    <note x="20" y="660" backgroundDark="0" fontSize="9" width="860" markdown="false" height="40" textColorDark="-1" textColorLight="-8355712" backgroundLight="0">@interfaz
+{"v":1,"contenedores":[],"estilo":{},"controles":{"output:#0":{"tabla":true},"textBox:#0":{"agentes":{"de":"turtles","cols":"oveja: who\nenergía: energia\nedad: edad\nvecinas: count other turtles in-radius 2\nsobre hierba: pcolor = green","dec":1}}}}</note>
   </widgets>
   <info>## Ovejas en una tabla
 
@@ -70,6 +73,8 @@ Ovejas que se mueven al azar, comen hierba (verde), crían cuando tienen energí
 
 - **las ovejas, ahora**: en cada tick se borra la salida y se escriben las 20 ovejas con más energía.
 - **registro por tick**: en cada tick se añade una fila con los totales.
+
+A la derecha, debajo del mundo, una nota hecha **tabla de agentes** (en «Solo este control»): todas las ovejas, con su energía, su edad, cuántas tienen cerca y si están sobre hierba. No hace falta código: los agentes y las columnas se escriben en el panel, y la página la calcula dos veces por segundo.
 
 En la página, la salida está como «Tabla» (en «Solo este control»): un clic en un título la ordena, y el botón de su esquina la descarga en CSV. En NetLogo de escritorio se ve el mismo texto, con las columnas separadas por barras.</info>
   <turtleShapes>
