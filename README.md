@@ -48,9 +48,10 @@ en el navegador al abrir la página.
   elige entre una foto de las 20 ovejas con más energía y un registro por tick (`estilizados/tabla.html`, como
   `graficas.html`; prueba `herramientas/pruebas/tabla.mjs`).
   `libro-fuego.nlogox`: el fuego del libro, para enlazarlo bajo su interfaz viva (opción 1 de
-  `notas/para-el-libro.md`). Es `Temas/Conjuntos_de_Agentes/modelos/fuego.nlogox` del libro con `propaga` en la forma
-  habitual (`if not any? patches with [pcolor = red] [ stop ]`, botón «para siempre»: el `while` corre de un tirón en
-  NetLogo Web) y la Información en español. Su página: `publicados/libro-fuego.html` (ver `publicar.mjs`).
+  `notas/para-el-libro.md`). Es `Temas/Conjuntos_de_Agentes/modelos/fuego.nlogox` del libro (desde el 05-12-2026, con
+  `propaga` en la forma habitual, `if … [ stop ]` y botón «para siempre», y sin dar la vuelta en los bordes) con la
+  Información en español: lo rehace `python herramientas/libro-fuego.py`. Su página: `publicados/libro-fuego.html`
+  (ver `publicar.mjs`).
 - `publicados/` (no va en git): páginas publicadas con `herramientas/publicar.mjs`.
 - `exportados/`: las exportaciones tal cual salen de NetLogo. NO se tocan.
 - `estilo/`: lo propio.

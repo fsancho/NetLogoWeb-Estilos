@@ -570,5 +570,6 @@ Ver «Pendiente» en el README. En resumen:
 - en marcha (05-12-2026, decidido con el autor): la opción 1 de `notas/para-el-libro.md`, un enlace bajo la interfaz
   viva de `fuego` a su página publicada con el tema Códice (blanco, Palatino, títulos en Playfair Display de Google
   Fonts, `#1d3a5f`, «para siempre» parado `#c4d5f2` y en marcha `#23395d` (claves `parado` y `activo` del estilo), paleta NetLogo; el aspecto de antes es ahora el tema «Papel»). Modelo `modelos/libro-fuego.nlogox`
-  (el del libro con `propaga` con `if … [ stop ]` y botón «para siempre», como pidió el autor), página con
+  (`python herramientas/libro-fuego.py`: el del libro, que el autor ya cambió a `if … [ stop ]` con botón «para
+  siempre» y sin vuelta en los bordes, con la Información en español), página con
   `herramientas/publicar.mjs` (ver README). El autor ajusta los detalles del modelo.

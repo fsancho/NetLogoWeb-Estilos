@@ -16,7 +16,7 @@ to propaga
     set pcolor black ]
 end]]></code>
   <widgets>
-    <view x="245" wrappingAllowedX="true" y="30" frameRate="30.0" minPycor="-50" height="307" showTickCounter="true" patchSize="3.0" fontSize="10" wrappingAllowedY="true" width="307" tickCounterLabel="ticks" maxPycor="50" updateMode="0" maxPxcor="50" minPxcor="-50"></view>
+    <view x="245" wrappingAllowedX="false" y="30" frameRate="30.0" minPycor="-50" height="307" showTickCounter="true" patchSize="3.0" fontSize="10" wrappingAllowedY="false" width="307" tickCounterLabel="ticks" maxPycor="50" updateMode="0" maxPxcor="50" minPxcor="-50"></view>
     <slider x="50" step="1" y="30" max="100" width="190" display="%-seco" height="50" min="0" direction="Horizontal" default="67.0" variable="%-seco"></slider>
     <button x="50" y="85" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="190">prepara-terreno</button>
     <button x="50" y="130" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="190">propaga</button>
