@@ -40,6 +40,10 @@ en el navegador al abrir la página.
   (parámetros), las dos fijas. `fuego-barras-derecha.nlogox`: lo mismo con la barra lateral a la derecha, que se
   pliega hacia su borde derecho.
   `vacio.nlogox`: un modelo sin nada (solo el mundo), el de la página para abrir modelos (`abrir.html`).
+  `fuego-escritorio.nlogox`: para probar en NetLogo 7 DE ESCRITORIO lo que los demás no tienen: dos controles creados
+  desde la página (deslizador `viento` y botón `chispas`, con el formato de NetLogo Web) y una imagen propia en la
+  Información. Lo hace `node herramientas/escritorio.mjs [abrir.html] [modelo] [salida] [capturas]` como un usuario
+  (abre `fuego.nlogox` en `abrir.html`, usa los diálogos y la barra de la Información, guarda y lo vuelve a abrir).
 - `exportados/`: las exportaciones tal cual salen de NetLogo. NO se tocan.
 - `estilo/`: lo propio.
   - `codice.css`: el aspecto del códice (papel, azul del códice, Palatino, versalitas).
@@ -380,8 +384,8 @@ dos como `LICENSE.txt` y `AVISOS.txt`.
   posiciones y letra juntos; habría que corregir el arrastre, los marcos, el ratón del mundo y Highcharts). Hecho
   también el logotipo como icono de la pestaña.
 - Editor: hechos (04-12-2026) los ajustes de cada control. Falta que funcione también con el tema del códice. Un
-  control oculto deja su hueco (en una columna o una barra, también: no se recoloca lo demás). Comprobar que NetLogo 7 de escritorio abre un `.nlogox` exportado (solo cambian números de atributos que
-  ya estaban, así que debería).
+  control oculto deja su hueco (en una columna o una barra, también: no se recoloca lo demás). Comprobado por el autor (05-12-2026): NetLogo 7 de escritorio abre todos los modelos de `modelos/`
+  (8 con la nota `@interfaz`). Falta abrir en él `fuego-escritorio.nlogox` (controles creados desde la página e imagen en la Información).
 - Paneles (`paneles.js`, 04-12-2026): hechos los cajones, la chincheta, el error que abre el código y la
   Información editable con su barra de Markdown e imágenes propias. Falta: ver qué hace NetLogo de escritorio con
   una Información con imágenes `data:` (¿las muestra, o deja el texto?). Idea: que la consola recuerde sus órdenes
