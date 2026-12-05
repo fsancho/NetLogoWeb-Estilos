@@ -78,3 +78,36 @@ Desde NetLogoWeb-Estilos se propone empezar por la 1 con `fuego`, ver cómo qued
 
 - `C:\Users\fsancho\Proyectos\NetLogoWeb-Estilos\estilizados\abrir.html`: se abre con doble clic y se arrastra un modelo.
 - El ejemplo `modelos/fuego.nlogox` y la guía en `guia/guia.md.html`.
+
+## Respuesta de la sesión del libro (05-12-2026)
+
+Solo información; no cambió nada del libro.
+
+- **Modelos.** Las ocho interfaces vivas NO tienen `.nlogox`: son recreaciones en `md/libro/animaciones.js` (objeto
+  `MODELOS`, con los controles: deslizadores con mínimo, máximo y valor, botones «siempre», monitores, gráfica) y su
+  código NetLogo solo está en el texto: `fuego`, `rumor` (código hacia las líneas 705-723), `vida` y `fuerte` en
+  `Temas/Conjuntos_de_Agentes/index.html`; `automata`, `axelrod`, `mayoria` y `bml` en `Temas/Proyectos/index.html`.
+  Los únicos `.nlogox` del libro son los descargables de cuatro capítulos
+  (`Temas/{Familiarizandonos, Una_Sola_Tortuga, Multiples_Agentes, Conjuntos_de_Agentes}/modelos/<capítulo>.nlogox`),
+  modelos de ejemplo del capítulo, no los de las interfaces vivas. Los de las interfaces hay que construirlos a partir
+  del texto.
+- **Errata del monitor de `fuego`** (`Temas/Conjuntos_de_Agentes/index.html:657`):
+  `(count patches with [pcolor = black])/(count patches)*100` falla también en NetLogo 7.0.3 de escritorio
+  («Nothing named *100 has been defined»); con espacios funciona. Es del libro: la sesión del libro se la plantea al
+  autor y no la corrige sin su visto bueno.
+- **Tema del códice:** `md/newsmag2.css` (`:root`): `--acento: #1d3a5f`, `--acento-suave: #b9c4d2`,
+  `--color-enlace: #1d5a8e` (`[estilo] acento` vacío en `libro.toml`: valen los del sistema). Texto en Palatino, Georgia,
+  "Times New Roman", serif; títulos en "Playfair Display", serif; fondo blanco. Las interfaces vivas de ahora
+  (`md/libro/libro.css`, `.modelo-nl`) imitan NetLogo 7 con system-ui a 12,5 px: botones #c4d5f2 con borde #8aa6d6 (en
+  marcha, #23395d); deslizador #dbe6f6 con borde #a9bfe3 y `accent-color` #3c5f9a; monitor y gráfica #ececec con borde
+  #c4c4c4 y radio de 6 px; mundo con fondo #000 y borde #888, de 420 px como mucho.
+- **Publicación:** https://fsancho.github.io/NetLogo-Una-herramienta-de-modelado/ (repositorio público aparte, rama
+  `gh-pages`), generada por `herramientas/publicacion/github_pages.jl`, que copia los ficheros SEGUIDOS por git del
+  códice (menos `[web] excluir`). Un visor podría ir en `md/libro/` (propio del códice) o, genérico, en el sistema;
+  hoy no existe nada así.
+
+## Decisiones del autor (05-12-2026)
+
+1. Se empieza por la opción 1 (un enlace bajo la interfaz viva), con `fuego`.
+2. Con el tema del códice.
+3. Por ahora, solo para el libro; si merece la pena o se puede extender, se pensará para el sistema.
